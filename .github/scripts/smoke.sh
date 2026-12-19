@@ -75,6 +75,9 @@ show() {
 }
 show "첫 화면"
 adb exec-out screencap -p > out/main.png
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml > out/main.xml
+adb shell input swipe 500 1600 500 700 600; sleep 2
+adb exec-out screencap -p > out/main2.png
 adb shell input swipe 500 1600 500 700; sleep 2
 tap "🗓 월별"; show "월별"
 tap "2026년 12월"; show "월 앨범"

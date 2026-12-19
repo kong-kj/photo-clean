@@ -3,6 +3,9 @@ name: 에뮬레이터 실행 검사
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -38,6 +41,15 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: mkdir -p out && bash .github/scripts/smoke.sh
+      - name: 화면 사진을 smoke-out 브랜치에 올리기
+        if: always()
+        run: |
+          mkdir -p /tmp/o && cp -r out/* /tmp/o/ || true
+          git config user.name ci; git config user.email ci@local
+          git checkout --orphan smoke-out
+          git rm -rfq . || true
+          cp -r /tmp/o/* . || true
+          git add -A && git commit -qm "smoke ${{ github.run_number }}" && git push -f origin smoke-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
