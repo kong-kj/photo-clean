@@ -23,6 +23,8 @@ public class Store {
             shots = new ArrayList<>(), messenger = new ArrayList<>(), docs = new ArrayList<>();
     /** 그룹에서 남기길 추천하는 사진 */
     public static Set<Long> keep = new HashSet<>();
+    /** 다른 화면에 넘길 사진 목록 */
+    public static List<Photo> temp = new ArrayList<>();
 
     public static int blurTh = 40;   // 선명도가 이보다 낮으면 흐린 사진
     public static int darkTh = 28;   // 평균 밝기가 이보다 낮으면 어두운 사진

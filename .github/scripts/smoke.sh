@@ -74,7 +74,13 @@ show() {
   echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
 }
 show "첫 화면"
-tap "인물별"; show "인물 화면"
+adb exec-out screencap -p > out/main.png
+tap "🗓 월별"; show "월별"
+tap "2026년 12월"; show "월 앨범"
+tap "face1.jpg" ; adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "전체 1명"; show "인물 화면"
 tap "이름 없음"; show "한 사람 화면"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "👥  같이 찍은 사진 찾기"; show "고르기"

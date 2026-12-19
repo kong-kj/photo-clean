@@ -186,16 +186,81 @@ public class MainActivity extends Activity {
         status.setText(s);
         if (partial()) permBtn.setVisibility(View.VISIBLE);
 
-        LinearLayout k = ui.card(results, "분류");
-        int nd = Store.docs.size(), np = People.list.size();
-        ui.row(k, "문서", "영수증·서류·명함 등 글자 있는 사진 — 글자로 검색", nd == 0 ? "없음" : nd + "장")
-                .setOnClickListener(v -> startActivity(new Intent(this, GridActivity.class).putExtra("kind", "docs")));
-        ui.divider(k);
-        ui.row(k, "인물별", "얼굴이 같은 사람끼리 묶기, 이름 붙이기", np == 0 ? "없음" : np + "명")
-                .setOnClickListener(v -> startActivity(new Intent(this, PeopleActivity.class)));
-        ui.divider(k);
-        ui.row(k, "같이 찍은 사람끼리", "여러 명을 고르면 함께 나온 사진만", "")
-                .setOnClickListener(v -> startActivity(new Intent(this, PeopleActivity.class).putExtra("pick", true)));
+        // ---- 인물: 얼굴 동그라미 한 줄 ----
+        LinearLayout pc = ui.card(results, "인물");
+        if (People.list.isEmpty()) {
+            ui.body(pc, ScanService.phase == ScanService.ML ? "얼굴을 분석하는 중이에요. 곧 사람별로 묶여요." : "같은 사람이 3장 이상 나온 사진이 아직 없어요.");
+        } else {
+            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+            hs.setHorizontalScrollBarEnabled(false);
+            LinearLayout line = new LinearLayout(this);
+            int n = 0;
+            for (People.Person p : People.list) {
+                if (n++ >= 15) break;
+                LinearLayout cell = ui.column();
+                cell.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+                FaceView fv = new FaceView(this);
+                fv.show(p.cover());
+                cell.addView(fv, new LinearLayout.LayoutParams(ui.dp(76), ui.dp(76)));
+                TextView nm = ui.text(cell, p.label(), 13, p.name.isEmpty() ? Ui.SUB : Ui.TEXT);
+                nm.setGravity(android.view.Gravity.CENTER);
+                nm.setSingleLine(true);
+                nm.setMaxWidth(ui.dp(80));
+                cell.setPadding(0, 0, ui.dp(8), 0);
+                cell.setOnClickListener(v -> startActivity(new Intent(this, PersonActivity.class).putExtra("id", p.id)));
+                line.addView(cell);
+            }
+            hs.addView(line);
+            pc.addView(hs);
+            LinearLayout links = new LinearLayout(this);
+            links.setPadding(0, ui.dp(10), 0, 0);
+            TextView all = ui.pill("전체 " + People.list.size() + "명", false);
+            TextView tog = ui.pill("👥 같이 찍은 사진", false);
+            all.setTextSize(14); tog.setTextSize(14);
+            all.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+            tog.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+            LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            l1.setMargins(0, 0, ui.dp(8), 0);
+            links.addView(all, l1);
+            links.addView(tog, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f));
+            all.setOnClickListener(v -> startActivity(new Intent(this, PeopleActivity.class)));
+            tog.setOnClickListener(v -> startActivity(new Intent(this, PeopleActivity.class).putExtra("pick", true)));
+            pc.addView(links);
+        }
+
+        // ---- 앨범 타일 ----
+        LinearLayout ac = ui.card(results, "앨범");
+        Photo placeCover = null;
+        for (Photo p : Store.all) if (p.hasLocation()) { placeCover = p; break; }
+        List<Object[]> tiles = new ArrayList<>();
+        tiles.add(new Object[]{"📄 문서", Store.docs, (Runnable) () -> startActivity(new Intent(this, GridActivity.class).putExtra("kind", "docs"))});
+        tiles.add(new Object[]{"🗓 월별", Store.all, (Runnable) () -> startActivity(new Intent(this, AlbumsActivity.class).putExtra("kind", "month"))});
+        List<Photo> withLoc = new ArrayList<>();
+        if (placeCover != null) withLoc.add(placeCover);
+        tiles.add(new Object[]{"📍 장소별", withLoc, (Runnable) () -> startActivity(new Intent(this, AlbumsActivity.class).putExtra("kind", "place"))});
+        tiles.add(new Object[]{"📱 스크린샷", Store.shots, (Runnable) () -> AlbumsActivity.open(this, "스크린샷", Store.shots)});
+        tiles.add(new Object[]{"💬 메신저·다운로드", Store.messenger, (Runnable) () -> AlbumsActivity.open(this, "메신저·다운로드", Store.messenger)});
+        LinearLayout row = null;
+        int col = 0;
+        for (Object[] t : tiles) {
+            if (col % 2 == 0) {
+                row = new LinearLayout(this);
+                row.setPadding(0, 0, 0, ui.dp(10));
+                ac.addView(row);
+            }
+            @SuppressWarnings("unchecked") List<Photo> l = (List<Photo>) t[1];
+            TileView tv = new TileView(this);
+            boolean count = !"🗓 월별".equals(t[0]) && !"📍 장소별".equals(t[0]);
+            tv.set((String) t[0], l.size(), l.isEmpty() ? null : l.get(0));
+            if (!count) tv.count.setText(l.isEmpty() ? "위치 정보 없음" : "보기 ›");
+            Runnable r = (Runnable) t[2];
+            tv.setOnClickListener(v -> r.run());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(col % 2 == 0 ? 0 : ui.dp(5), 0, col % 2 == 0 ? ui.dp(5) : 0, 0);
+            row.addView(tv, lp);
+            col++;
+        }
+        if (col % 2 == 1 && row != null) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
 
         LinearLayout c = ui.card(results, "지워도 되는 사진");
         groupRow(c, "똑같은 사진", "날짜·폴더가 달라도 같은 사진 (카톡 저장본 등)", Store.dup, Store.DUP);
@@ -210,8 +275,8 @@ public class MainActivity extends Activity {
         ui.divider(c);
         listRow(c, "메신저·다운로드 사진", "카톡·텔레그램 등에서 받은 사진", Store.messenger, Store.MESSENGER);
 
-        LinearLayout o = ui.card(results, "앨범 정리");
-        ui.row(o, "날짜·장소별 폴더로 나누기", "카메라 사진을 '2026년 12월', '제주' 같은 폴더로", "")
+        LinearLayout o = ui.card(results, "갤러리 폴더 정리");
+        ui.row(o, "날짜·장소별 폴더로 옮기기", "갤러리에서도 '2026년 12월', '제주' 앨범으로 보이게", "")
                 .setOnClickListener(v -> startActivity(new Intent(this, OrganizeActivity.class)));
     }
 

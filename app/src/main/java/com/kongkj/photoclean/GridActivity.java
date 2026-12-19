@@ -45,6 +45,10 @@ public class GridActivity extends Activity {
         if ("docs".equals(kind)) {
             ui.gradientTitle(head, "문서", 26);
             base = Store.docs;
+        } else if ("list".equals(kind)) {
+            folderName = getIntent().getStringExtra("title");
+            ui.gradientTitle(head, folderName, 26);
+            base = Store.temp;
         } else {
             Set<Integer> ids = new HashSet<>();
             int[] arr = getIntent().getIntArrayExtra("ids");
@@ -146,7 +150,7 @@ public class GridActivity extends Activity {
             t.selected = false;
             t.show(p);
             t.invalidate();
-            t.setOnClickListener(v -> startActivity(new Intent(GridActivity.this, ViewerActivity.class).putExtra("id", p.id)));
+            t.setOnClickListener(v -> ViewerActivity.open(GridActivity.this, shown, i));
             return t;
         }
     }

@@ -92,10 +92,10 @@ public class PersonActivity extends Activity {
         photos = People.photosOf(Store.all, person);
         name.setText(person.label());
         name.setTextColor(person.name.isEmpty() ? Ui.SUB : Ui.TEXT);
-        sub.setText(photos.size() + "장 · 누르면 고르기, 길게 누르면 크게 보기" + (sel.isEmpty() ? "" : "\n고른 " + sel.size() + "장만 갤러리 앨범으로 보낼 수 있어요"));
+        sub.setText(photos.size() + "장 · 누르면 크게 보기, 길게 누르면 고르기" + (sel.isEmpty() ? "" : "\n고른 " + sel.size() + "장만 갤러리 앨범으로 보낼 수 있어요"));
         face.show(person.cover());
         if (sel.isEmpty()) {
-            notBtn.setText("잘못 묶인 사진을 골라 빼기");
+            notBtn.setText("잘못 묶인 사진은 길게 눌러 골라 빼요");
             ui.styleButton(notBtn, true, false);
         } else {
             notBtn.setText(sel.size() + "장은 이 사람이 아니에요");
@@ -185,15 +185,18 @@ public class PersonActivity extends Activity {
             ThumbView t = cv instanceof ThumbView ? (ThumbView) cv : new ThumbView(PersonActivity.this);
             Photo p = photos.get(i);
             t.selected = sel.contains(p.id);
-            t.showCheck = true;
             t.show(p);
             t.invalidate();
+            t.showCheck = !sel.isEmpty();
+            final int idx = i;
             t.setOnClickListener(v -> {
+                if (sel.isEmpty()) { ViewerActivity.open(PersonActivity.this, photos, idx); return; }
                 if (!sel.remove(p.id)) sel.add(p.id);
                 refresh();
             });
-            t.setOnLongClickListener(v -> {
-                startActivity(new Intent(PersonActivity.this, ViewerActivity.class).putExtra("id", p.id));
+            t.setOnLongClickListener(v -> { // 길게 누르면 고르기 시작
+                if (!sel.remove(p.id)) sel.add(p.id);
+                refresh();
                 return true;
             });
             return t;
