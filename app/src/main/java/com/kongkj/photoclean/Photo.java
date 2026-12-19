@@ -28,8 +28,15 @@ public class Photo {
     public int textChars, textLines;
     public String text = "";
 
+    /** 문서: 글자가 많고 사람이 (거의) 안 나온 사진. 신분증·명함처럼 얼굴이 작고 글자가 아주 많으면 문서로 봄 */
     public boolean isDoc() {
-        return ml && (textChars >= 80 || (textChars >= 30 && textLines >= 3));
+        if (!ml) return false;
+        if (faceCount > 0) {
+            float big = 0;
+            for (float[] b : boxes) big = Math.max(big, b[2] - b[0]);
+            return faceCount == 1 && big < 0.2f && textChars >= 150 && textLines >= 6;
+        }
+        return textChars >= 120 || (textChars >= 60 && textLines >= 4);
     }
 
     public Uri uri() {
