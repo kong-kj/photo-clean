@@ -40,3 +40,30 @@ cat out/log.txt
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null
 adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""' | tee out/ui.txt
 if grep -q "FATAL EXCEPTION" out/log.txt; then exit 1; fi
+
+tap() { # 화면에서 글자를 찾아 누르기
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+  adb shell cat /sdcard/ui.xml > ui.xml
+  python3 - "$1" <<'PY' > xy.txt
+import re,sys
+s=open('ui.xml',encoding='utf-8').read()
+for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
+    if m.group(1)==sys.argv[1]:
+        x1,y1,x2,y2=map(int,m.groups()[1:]); print((x1+x2)//2,(y1+y2)//2); break
+PY
+  adb shell input tap $(cat xy.txt)
+  sleep 4
+}
+show() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+  echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
+}
+tap "똑같은 사진"; show "똑같은 사진 화면"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "흐린 사진"; show "흐린 사진 화면"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input swipe 500 1800 500 300; sleep 2
+tap "날짜·장소별 폴더로 나누기"; show "앨범 정리 화면"
+tap "장소별"; sleep 3; show "장소별"
+adb logcat -d | grep -E "FATAL EXCEPTION" -A 25 && exit 1
+exit 0
