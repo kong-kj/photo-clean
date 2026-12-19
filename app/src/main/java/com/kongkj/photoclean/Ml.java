@@ -72,7 +72,14 @@ public class Ml {
     public static void analyze(ContentResolver cr, Photo p) {
         Bitmap b = null;
         try {
-            b = cr.loadThumbnail(p.uri(), new Size(1024, 1024), null);
+            // 썸네일은 작게 나올 때가 많아서 원본을 긴 쪽 1280px로 줄여 읽음
+            b = android.graphics.ImageDecoder.decodeBitmap(
+                    android.graphics.ImageDecoder.createSource(cr, p.uri()), (dec, info, src) -> {
+                        int iw = info.getSize().getWidth(), ih = info.getSize().getHeight();
+                        float sc = Math.min(1f, 1280f / Math.max(iw, ih));
+                        dec.setTargetSize(Math.max(1, Math.round(iw * sc)), Math.max(1, Math.round(ih * sc)));
+                        dec.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                    });
             if (b.getConfig() != Bitmap.Config.ARGB_8888) {
                 Bitmap s = b.copy(Bitmap.Config.ARGB_8888, false);
                 b.recycle();
@@ -89,7 +96,7 @@ public class Ml {
                 Rect r = f.getBoundingBox();
                 int side = Math.max(r.width(), r.height());
                 String why = null;
-                if (side < 56) why = "small";
+                if (side < 40) why = "small " + side + " of " + w + "x" + h;
                 else if (Math.abs(f.getHeadEulerAngleY()) > 45) why = "side " + f.getHeadEulerAngleY();
                 if (why != null) { android.util.Log.i("photoclean", "skip face: " + why); continue; }
                 Bitmap in = alignedCrop(b, f, side);
