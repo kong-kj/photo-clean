@@ -49,6 +49,7 @@ public class Ml {
         det = FaceDetection.getClient(new FaceDetectorOptions.Builder()
                 .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
                 .setMinFaceSize(0.06f)
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
                 .build());
         ocr = TextRecognition.getClient(new KoreanTextRecognizerOptions.Builder().build());
         try (AssetFileDescriptor fd = c.getAssets().openFd("facenet.tflite");
@@ -87,19 +88,17 @@ public class Ml {
             for (Face f : faces) {
                 Rect r = f.getBoundingBox();
                 int side = Math.max(r.width(), r.height());
-                if (side < 56) continue;                                   // 너무 작은 얼굴
-                if (Math.abs(f.getHeadEulerAngleY()) > 35) continue;       // 옆모습
-                if (Math.abs(f.getHeadEulerAngleZ()) > 25) continue;       // 많이 기울어진 얼굴
-                int cx = r.centerX(), cy = r.centerY(), half = side / 2;
-                int l = Math.max(0, cx - half), t = Math.max(0, cy - half);
-                int rr = Math.min(w, cx + half), bb = Math.min(h, cy + half);
-                if (rr - l < 40 || bb - t < 40) continue;
-                Bitmap crop = Bitmap.createBitmap(b, l, t, rr - l, bb - t);
-                Bitmap in = Bitmap.createScaledBitmap(crop, IN, IN, true);
-                if (crop != b) crop.recycle();
+                String why = null;
+                if (side < 56) why = "small";
+                else if (Math.abs(f.getHeadEulerAngleY()) > 45) why = "side " + f.getHeadEulerAngleY();
+                if (why != null) { android.util.Log.i("photoclean", "skip face: " + why); continue; }
+                Bitmap in = alignedCrop(b, f, side);
+                if (in == null) continue;
                 embs.add(embed(in));
                 in.recycle();
-                boxes.add(new float[]{l / (float) w, t / (float) h, rr / (float) w, bb / (float) h});
+                int cx = r.centerX(), cy = r.centerY(), half = side / 2;
+                boxes.add(new float[]{Math.max(0, cx - half) / (float) w, Math.max(0, cy - half) / (float) h,
+                        Math.min(w, cx + half) / (float) w, Math.min(h, cy + half) / (float) h});
             }
             p.embs = embs.toArray(new float[0][]);
             p.boxes = boxes.toArray(new float[0][]);
@@ -124,6 +123,46 @@ public class Ml {
         } finally {
             if (b != null) b.recycle();
         }
+    }
+
+    /** 두 눈이 수평이 되게 돌려서 얼굴만 정사각형으로 잘라 160×160으로 */
+    static Bitmap alignedCrop(Bitmap b, Face f, int side) {
+        int w = b.getWidth(), h = b.getHeight();
+        Rect r = f.getBoundingBox();
+        float cx = r.exactCenterX(), cy = r.exactCenterY();
+        float angle = 0;
+        com.google.mlkit.vision.face.FaceLandmark le = f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.LEFT_EYE);
+        com.google.mlkit.vision.face.FaceLandmark re = f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.RIGHT_EYE);
+        if (le != null && re != null) {
+            float dx = re.getPosition().x - le.getPosition().x, dy = re.getPosition().y - le.getPosition().y;
+            angle = (float) Math.toDegrees(Math.atan2(dy, dx));
+            if (angle > 90) angle -= 180;
+            if (angle < -90) angle += 180;
+        }
+        // 돌릴 여유를 두고 크게 자름
+        float big = side * 1.5f;
+        int l = (int) Math.max(0, cx - big / 2), t = (int) Math.max(0, cy - big / 2);
+        int rr = (int) Math.min(w, cx + big / 2), bb = (int) Math.min(h, cy + big / 2);
+        if (rr - l < 40 || bb - t < 40) return null;
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.postRotate(-angle);
+        Bitmap rot = Bitmap.createBitmap(b, l, t, rr - l, bb - t, m, true);
+        // 돌린 그림에서 얼굴 중심 위치
+        float[] pt = {cx - l, cy - t};
+        android.graphics.Matrix m2 = new android.graphics.Matrix();
+        m2.postRotate(-angle);
+        android.graphics.RectF bounds = new android.graphics.RectF(0, 0, rr - l, bb - t);
+        m2.mapRect(bounds);
+        m2.postTranslate(-bounds.left, -bounds.top);
+        m2.mapPoints(pt);
+        int s2 = Math.min(side, Math.min(rot.getWidth(), rot.getHeight()));
+        int x = (int) Math.max(0, Math.min(rot.getWidth() - s2, pt[0] - s2 / 2f));
+        int y = (int) Math.max(0, Math.min(rot.getHeight() - s2, pt[1] - s2 / 2f));
+        Bitmap crop = Bitmap.createBitmap(rot, x, y, s2, s2);
+        Bitmap out = Bitmap.createScaledBitmap(crop, IN, IN, true);
+        if (crop != rot) crop.recycle();
+        if (rot != b) rot.recycle();
+        return out;
     }
 
     static float[] embed(Bitmap face) {
