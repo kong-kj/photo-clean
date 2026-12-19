@@ -79,5 +79,5 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "똑같은 사진"; show "똑같은 사진 화면"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb logcat -d | grep -E "FATAL EXCEPTION" -A 30 && exit 1
-adb logcat -d | grep -iE "photoclean|tflite|mlkit" | grep -iE "error|exception" | head -20
+adb logcat -d | grep -iE "photoclean" -A3 | head -60
 exit 0

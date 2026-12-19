@@ -118,7 +118,9 @@ public class Ml {
                 p.text = s.length() > 400 ? s.substring(0, 400) : s;
             }
             p.ml = true;
-        } catch (Throwable ignored) {
+            android.util.Log.i("photoclean", p.name + " faces=" + p.faceCount + " kept=" + p.embs.length + " text=" + p.textChars);
+        } catch (Throwable e) {
+            android.util.Log.e("photoclean", "analyze " + p.name, e);
         } finally {
             if (b != null) b.recycle();
         }

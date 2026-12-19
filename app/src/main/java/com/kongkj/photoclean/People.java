@@ -104,6 +104,7 @@ public class People {
                 best = person(nextId++);
                 pool.add(best);
             }
+            android.util.Log.i("photoclean", "face " + f.photo.name + "#" + f.idx + " -> person " + best.id + " sim=" + bs);
             best.add(f);
             assign.put(f.key(), best.id);
         }
