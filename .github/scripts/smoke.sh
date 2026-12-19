@@ -76,19 +76,19 @@ show() {
 show "첫 화면"
 adb exec-out screencap -p > out/main.png
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml > out/main.xml
-adb shell input swipe 500 1600 500 700 600; sleep 2
+adb shell input swipe 160 560 160 120 600; sleep 2
 adb exec-out screencap -p > out/main2.png
-adb shell input swipe 500 1600 500 700; sleep 2
+adb shell input swipe 160 560 160 120 600; sleep 2
 tap "🗓 월별"; show "월별"
-tap "2026년 12월"; show "월 앨범"
-adb shell input tap 200 900; sleep 3; show "사진 보기"
-adb shell input swipe 900 1000 200 1000; sleep 2; show "넘긴 뒤"
+tap "2026년 12월"; show "월 앨범"; adb exec-out screencap -p > out/month.png
+adb shell input tap 60 330; sleep 3; show "사진 보기"; adb exec-out screencap -p > out/viewer.png
+adb shell input swipe 280 350 40 350 200; sleep 2; show "넘긴 뒤"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "📍 장소별"; show "장소별"
 adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input swipe 500 700 500 1700; sleep 2
+adb shell input swipe 160 120 160 600 600; sleep 2
 tap "전체 1명"; show "인물 화면"
 tap "이름 없음"; show "한 사람 화면"
 adb shell input keyevent KEYCODE_BACK; sleep 2
