@@ -1,0 +1,40 @@
+set -x
+APK=app/build/outputs/apk/debug/app-debug.apk
+PKG=com.kongkj.sajinssak
+adb install -r $APK
+# 시험용 사진: 똑같은 사진 2장, 흐린 사진, 어두운 사진, 스크린샷
+python3 - <<'PY'
+from PIL import Image, ImageDraw, ImageFilter
+import random, os
+os.makedirs('imgs', exist_ok=True)
+random.seed(1)
+im = Image.new('RGB', (1200, 900), (90, 140, 200))
+d = ImageDraw.Draw(im)
+for i in range(80):
+    x, y = random.randint(0, 1200), random.randint(0, 900)
+    d.rectangle([x, y, x+random.randint(20,150), y+random.randint(20,150)], fill=tuple(random.randint(0,255) for _ in range(3)))
+im.save('imgs/a.jpg', quality=95)
+im.save('imgs/a_copy.jpg', quality=70)
+im.rotate(2).save('imgs/a_burst.jpg', quality=90)
+im.filter(ImageFilter.GaussianBlur(12)).save('imgs/blur.jpg')
+Image.eval(im, lambda v: v//12).save('imgs/dark.jpg')
+im.save('imgs/shot.png')
+PY
+adb shell mkdir -p /sdcard/DCIM/Camera /sdcard/Pictures/Screenshots /sdcard/Pictures/KakaoTalk
+for f in a a_burst blur dark; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
+adb push imgs/a_copy.jpg /sdcard/Pictures/KakaoTalk/a_copy.jpg
+adb push imgs/shot.png /sdcard/Pictures/Screenshots/shot.png
+adb shell content call --uri content://media --method scan_volume --arg external_primary || true
+for f in DCIM/Camera/a.jpg DCIM/Camera/a_burst.jpg DCIM/Camera/blur.jpg DCIM/Camera/dark.jpg Pictures/KakaoTalk/a_copy.jpg Pictures/Screenshots/shot.png; do
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/$f >/dev/null
+done
+sleep 5
+adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES || adb shell pm grant $PKG android.permission.READ_EXTERNAL_STORAGE
+adb shell pm grant $PKG android.permission.ACCESS_MEDIA_LOCATION || true
+adb logcat -c
+adb shell am start -n $PKG/com.kongkj.photoclean.MainActivity --ez autoscan true
+sleep 20
+adb exec-out screencap -p > out/main.png
+adb logcat -d | grep -E "AndroidRuntime|FATAL|photoclean" > out/log.txt || true
+cat out/log.txt
+if grep -q "FATAL EXCEPTION" out/log.txt; then exit 1; fi

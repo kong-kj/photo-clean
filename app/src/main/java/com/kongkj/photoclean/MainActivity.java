@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
         root.addView(results);
 
         ui.setContent(sv);
+        if (getIntent().getBooleanExtra("autoscan", false) && canRead()) runScan(); // 에뮬레이터 검사용
     }
 
     @Override protected void onResume() {
