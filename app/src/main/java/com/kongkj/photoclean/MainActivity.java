@@ -54,6 +54,18 @@ public class MainActivity extends Activity {
         results = ui.column();
         root.addView(results);
 
+        TextView lic = ui.text(root, "오픈소스 라이선스", 13, Ui.SUB);
+        lic.setPadding(0, ui.dp(16), 0, ui.dp(8));
+        lic.setGravity(android.view.Gravity.CENTER);
+        lic.setOnClickListener(v -> {
+            String t;
+            try (java.io.InputStream in = getAssets().open("licenses.txt")) {
+                t = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (Exception e) { t = ""; }
+            new android.app.AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                    .setTitle("오픈소스 라이선스").setMessage(t).setPositiveButton("닫기", null).show();
+        });
+
         ui.setContent(sv);
         // 전에 검사한 적 있으면 열 때 바로 (새 사진만) 검사
         boolean before = new java.io.File(getFilesDir(), "scan.bin").exists();

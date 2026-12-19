@@ -19,8 +19,8 @@ import java.util.Set;
 
 /** 얼굴을 사람별로 묶고, 이름·합치기·"이 사람 아님"을 기억 */
 public class People {
-    /** 같은 사람으로 볼 얼굴 닮음 정도 (코사인 유사도) */
-    static final float SAME = 0.62f;
+    /** 같은 사람으로 볼 얼굴 닮음 정도 (코사인 유사도). OpenCV 권장 0.363보다 조금 엄격하게 */
+    static final float SAME = 0.42f;
     /** 목록에 보여줄 최소 사진 수 (이름 붙인 사람은 항상 보임) */
     static final int MIN_PHOTOS = 3;
 
@@ -186,7 +186,7 @@ public class People {
         File f = file(c);
         if (!f.exists()) return;
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f)))) {
-            if (in.readInt() != 1) return;
+            if (in.readInt() != 2) return; // 모델이 바뀌면 처음부터 다시 묶음
             nextId = in.readInt();
             int nn = in.readInt();
             for (int i = 0; i < nn; i++) names.put(in.readInt(), in.readUTF());
@@ -198,7 +198,7 @@ public class People {
     static void save(Context c) {
         File tmp = new File(c.getFilesDir(), "people.tmp");
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
-            out.writeInt(1);
+            out.writeInt(2);
             out.writeInt(nextId);
             out.writeInt(names.size());
             for (Map.Entry<Integer, String> e : names.entrySet()) { out.writeInt(e.getKey()); out.writeUTF(e.getValue()); }

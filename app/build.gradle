@@ -37,7 +37,7 @@ android {
         }
     }
     androidResources {
-        noCompress 'tflite'   // 모델 파일을 압축 없이 넣어야 바로 읽을 수 있음
+        noCompress 'onnx'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -49,5 +49,6 @@ dependencies {
     // 모두 폰 안에서 도는 모델 (인터넷 필요 없음)
     implementation 'com.google.mlkit:face-detection:16.1.7'
     implementation 'com.google.mlkit:text-recognition-korean:16.0.1'
-    implementation 'com.google.ai.edge.litert:litert:1.1.2'
+    // 얼굴 비교 모델(SFace, Apache 2.0)을 돌리는 엔진 (MIT)
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.20.0'
 }

@@ -18,7 +18,9 @@ import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.TextRecognizer;
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions;
 
-import org.tensorflow.lite.Interpreter;
+import ai.onnxruntime.OnnxTensor;
+import ai.onnxruntime.OrtEnvironment;
+import ai.onnxruntime.OrtSession;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -27,22 +29,23 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.MappedByteBuffer;
-import java.nio.channels.FileChannel;
+import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 얼굴 찾기(ML Kit) + 얼굴 특징값(FaceNet) + 글자 읽기(ML Kit 한국어). 모두 폰 안에서만 */
+/** 얼굴 찾기(ML Kit) + 얼굴 특징값(SFace, Apache 2.0) + 글자 읽기(ML Kit 한국어). 모두 폰 안에서만 */
 public class Ml {
-    static final int IN = 160, DIM = 128;
+    static final int IN = 112, DIM = 128;
     static FaceDetector det;
     static TextRecognizer ocr;
-    static MappedByteBuffer model;
-    static final ThreadLocal<Interpreter> INTERP = new ThreadLocal<>();
+    static OrtEnvironment env;
+    static OrtSession sess;
+    static String inputName;
+    /** SFace(ArcFace 방식) 112×112 기준 위치: 왼눈, 오른눈, 코, 입 왼쪽, 입 오른쪽 */
+    static final float[][] REF = {{38.2946f, 51.6963f}, {73.5318f, 51.5014f}, {56.0252f, 71.7366f},
+            {41.5493f, 92.3655f}, {70.7299f, 92.2041f}};
 
     public static synchronized void init(Context c) throws Exception {
         if (det != null) return;
@@ -52,21 +55,26 @@ public class Ml {
                 .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
                 .build());
         ocr = TextRecognition.getClient(new KoreanTextRecognizerOptions.Builder().build());
-        try (AssetFileDescriptor fd = c.getAssets().openFd("facenet.tflite");
-             FileInputStream in = new FileInputStream(fd.getFileDescriptor())) {
-            model = in.getChannel().map(FileChannel.MapMode.READ_ONLY, fd.getStartOffset(), fd.getDeclaredLength());
+        // 모델을 앱 저장소에 한 번 복사해 두고 파일에서 읽음 (메모리 절약)
+        File mf = new File(c.getFilesDir(), "sface.onnx");
+        long want;
+        try (AssetFileDescriptor fd = c.getAssets().openFd("sface.onnx")) { want = fd.getLength(); }
+        if (!mf.exists() || mf.length() != want) {
+            File tmp = new File(c.getFilesDir(), "sface.tmp");
+            try (java.io.InputStream in = c.getAssets().open("sface.onnx");
+                 FileOutputStream out = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[1 << 16];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmp.renameTo(mf);
         }
-    }
-
-    static Interpreter interp() {
-        Interpreter i = INTERP.get();
-        if (i == null) {
-            Interpreter.Options o = new Interpreter.Options();
-            o.setNumThreads(2);
-            i = new Interpreter(model, o);
-            INTERP.set(i);
-        }
-        return i;
+        env = OrtEnvironment.getEnvironment();
+        OrtSession.SessionOptions o = new OrtSession.SessionOptions();
+        o.setIntraOpNumThreads(2);
+        sess = env.createSession(mf.getAbsolutePath(), o);
+        inputName = sess.getInputNames().iterator().next();
     }
 
     public static void analyze(ContentResolver cr, Photo p) {
@@ -132,66 +140,61 @@ public class Ml {
         }
     }
 
-    /** 두 눈이 수평이 되게 돌려서 얼굴만 정사각형으로 잘라 160×160으로 */
+    /** 눈·코·입 5점을 기준 위치에 맞춰 112×112 얼굴로 펴기 (닮음 변환) */
     static Bitmap alignedCrop(Bitmap b, Face f, int side) {
-        int w = b.getWidth(), h = b.getHeight();
-        Rect r = f.getBoundingBox();
-        float cx = r.exactCenterX(), cy = r.exactCenterY();
-        float angle = 0;
-        com.google.mlkit.vision.face.FaceLandmark le = f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.LEFT_EYE);
-        com.google.mlkit.vision.face.FaceLandmark re = f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.RIGHT_EYE);
-        if (le != null && re != null) {
-            float dx = re.getPosition().x - le.getPosition().x, dy = re.getPosition().y - le.getPosition().y;
-            angle = (float) Math.toDegrees(Math.atan2(dy, dx));
-            if (angle > 90) angle -= 180;
-            if (angle < -90) angle += 180;
+        com.google.mlkit.vision.face.FaceLandmark[] lm = {
+                f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.LEFT_EYE),
+                f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.RIGHT_EYE),
+                f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.NOSE_BASE),
+                f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_LEFT),
+                f.getLandmark(com.google.mlkit.vision.face.FaceLandmark.MOUTH_RIGHT)};
+        for (com.google.mlkit.vision.face.FaceLandmark l : lm) if (l == null) return null;
+        float[][] src = new float[5][];
+        for (int i = 0; i < 5; i++) src[i] = new float[]{lm[i].getPosition().x, lm[i].getPosition().y};
+        // 화면에서 왼쪽에 있는 눈·입꼬리가 기준표의 '왼쪽'
+        if (src[0][0] > src[1][0]) { float[] t = src[0]; src[0] = src[1]; src[1] = t; }
+        if (src[3][0] > src[4][0]) { float[] t = src[3]; src[3] = src[4]; src[4] = t; }
+        double pmx = 0, pmy = 0, qmx = 0, qmy = 0;
+        for (int i = 0; i < 5; i++) { pmx += src[i][0]; pmy += src[i][1]; qmx += REF[i][0]; qmy += REF[i][1]; }
+        pmx /= 5; pmy /= 5; qmx /= 5; qmy /= 5;
+        double num_a = 0, num_b = 0, den = 0;
+        for (int i = 0; i < 5; i++) {
+            double px = src[i][0] - pmx, py = src[i][1] - pmy, qx = REF[i][0] - qmx, qy = REF[i][1] - qmy;
+            num_a += px * qx + py * qy;
+            num_b += px * qy - py * qx;
+            den += px * px + py * py;
         }
-        // 돌릴 여유를 두고 크게 자름
-        float big = side * 1.5f;
-        int l = (int) Math.max(0, cx - big / 2), t = (int) Math.max(0, cy - big / 2);
-        int rr = (int) Math.min(w, cx + big / 2), bb = (int) Math.min(h, cy + big / 2);
-        if (rr - l < 40 || bb - t < 40) return null;
+        if (den < 1e-6) return null;
+        float a = (float) (num_a / den), bb = (float) (num_b / den);
+        float tx = (float) (qmx - (a * pmx - bb * pmy)), ty = (float) (qmy - (bb * pmx + a * pmy));
         android.graphics.Matrix m = new android.graphics.Matrix();
-        m.postRotate(-angle);
-        Bitmap rot = Bitmap.createBitmap(b, l, t, rr - l, bb - t, m, true);
-        // 돌린 그림에서 얼굴 중심 위치
-        float[] pt = {cx - l, cy - t};
-        android.graphics.Matrix m2 = new android.graphics.Matrix();
-        m2.postRotate(-angle);
-        android.graphics.RectF bounds = new android.graphics.RectF(0, 0, rr - l, bb - t);
-        m2.mapRect(bounds);
-        m2.postTranslate(-bounds.left, -bounds.top);
-        m2.mapPoints(pt);
-        int s2 = Math.min(side, Math.min(rot.getWidth(), rot.getHeight()));
-        int x = (int) Math.max(0, Math.min(rot.getWidth() - s2, pt[0] - s2 / 2f));
-        int y = (int) Math.max(0, Math.min(rot.getHeight() - s2, pt[1] - s2 / 2f));
-        Bitmap crop = Bitmap.createBitmap(rot, x, y, s2, s2);
-        Bitmap out = Bitmap.createScaledBitmap(crop, IN, IN, true);
-        if (crop != rot) crop.recycle();
-        if (rot != b) rot.recycle();
+        m.setValues(new float[]{a, -bb, tx, bb, a, ty, 0, 0, 1});
+        Bitmap out = Bitmap.createBitmap(IN, IN, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(out);
+        cv.drawBitmap(b, m, new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
         return out;
     }
 
-    static float[] embed(Bitmap face) {
+    /** SFace: RGB 0~255, [1,3,112,112] → 128개 특징값 */
+    static float[] embed(Bitmap face) throws Exception {
         int[] px = new int[IN * IN];
         face.getPixels(px, 0, IN, 0, 0, IN, IN);
-        float[] f = new float[IN * IN * 3];
-        double sum = 0;
-        for (int i = 0, k = 0; i < px.length; i++) {
+        FloatBuffer fb = FloatBuffer.allocate(3 * IN * IN);
+        int plane = IN * IN;
+        float[] f = new float[3 * plane];
+        for (int i = 0; i < plane; i++) {
             int c = px[i];
-            f[k++] = (c >> 16) & 255; f[k++] = (c >> 8) & 255; f[k++] = c & 255;
+            f[i] = (c >> 16) & 255;
+            f[plane + i] = (c >> 8) & 255;
+            f[2 * plane + i] = c & 255;
         }
-        for (float v : f) sum += v;
-        float mean = (float) (sum / f.length);
-        double var = 0;
-        for (float v : f) var += (v - mean) * (v - mean);
-        float std = (float) Math.max(Math.sqrt(var / f.length), 1 / Math.sqrt(f.length));
-        ByteBuffer in = ByteBuffer.allocateDirect(f.length * 4).order(ByteOrder.nativeOrder());
-        for (float v : f) in.putFloat((v - mean) / std);
-        in.rewind();
-        float[][] out = new float[1][DIM];
-        interp().run(in, out);
-        float[] e = out[0];
+        fb.put(f);
+        fb.rewind();
+        float[] e;
+        try (OnnxTensor t = OnnxTensor.createTensor(env, fb, new long[]{1, 3, IN, IN});
+             OrtSession.Result r = sess.run(java.util.Collections.singletonMap(inputName, t))) {
+            e = ((float[][]) r.get(0).getValue())[0].clone();
+        }
         double n = 0;
         for (float v : e) n += v * v;
         float inv = (float) (1 / Math.max(1e-9, Math.sqrt(n)));
@@ -200,7 +203,7 @@ public class Ml {
     }
 
     // ---- 결과 저장 (다음 검사 때 다시 안 함) ----
-    static final int VER = 1;
+    static final int VER = 2; // 2: SFace 모델
 
     static File file(Context c) { return new File(c.getFilesDir(), "ml.bin"); }
 

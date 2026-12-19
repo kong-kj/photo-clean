@@ -19,6 +19,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
+      - name: 얼굴 비교 모델 받기 (OpenCV Zoo SFace, Apache 2.0)
+        run: bash .github/scripts/get-model.sh
+
       - name: Build
         run: gradle assembleDebug --no-daemon
       - run: pip install pillow scikit-image
