@@ -60,10 +60,10 @@ tap() { # 화면에서 글자를 찾아 누르기
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   adb shell cat /sdcard/ui.xml > ui.xml
   python3 - "$1" <<'PY' > xy.txt
-import re,sys
+import re,sys,html
 s=open('ui.xml',encoding='utf-8').read()
 for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
-    if m.group(1)==sys.argv[1]:
+    if html.unescape(m.group(1)).strip()==sys.argv[1].strip() or html.unescape(m.group(1)).strip().upper()==sys.argv[1].strip().upper():
         x1,y1,x2,y2=map(int,m.groups()[1:]); print((x1+x2)//2,(y1+y2)//2); break
 PY
   [ -s xy.txt ] && adb shell input tap $(cat xy.txt) || echo "못 찾음: $1"
@@ -80,6 +80,11 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "👥  같이 찍은 사진 찾기"; show "고르기"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "문서"; show "문서 화면"
+tap "🖼  갤러리에도 앨범 만들기"; show "앨범 확인창"
+tap "옮기기"; show "시스템 허용창"
+tap "Allow"; sleep 4
+adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | grep -i doc
+adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "똑같은 사진"; show "똑같은 사진 화면"
 adb shell input keyevent KEYCODE_BACK; sleep 2

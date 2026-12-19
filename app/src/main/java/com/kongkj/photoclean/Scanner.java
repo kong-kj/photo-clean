@@ -98,6 +98,7 @@ public class Scanner {
                 ph.width = q.getInt(7);
                 ph.height = q.getInt(8);
                 ph.name = str(q, 9);
+                if (ph.name.startsWith(GalleryAlbums.COPY_PREFIX)) continue; // 사진싹이 만든 복사본은 빼고 봄
                 list.add(ph);
             }
         } catch (Exception ignored) { }

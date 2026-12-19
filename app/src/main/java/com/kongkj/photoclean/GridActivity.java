@@ -29,6 +29,7 @@ public class GridActivity extends Activity {
     BaseAdapter adapter;
     TextView sub, empty;
     String query = "";
+    String folderName = "같이 찍은 사진";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -55,6 +56,7 @@ public class GridActivity extends Activity {
                 if (names.length() > 0) names.append(" · ");
                 names.append(p.label());
             }
+            folderName = names.toString().replace(" · ", "·");
             ui.gradientTitle(head, "같이 찍은 사진", 26);
             ui.text(head, names.toString(), 15, Ui.ACC_L).setPadding(0, ui.dp(2), 0, 0);
             base = People.together(Store.all, ids);
@@ -82,6 +84,14 @@ public class GridActivity extends Activity {
             lp.setMargins(0, ui.dp(4), 0, 0);
             head.addView(search, lp);
         }
+
+        TextView album = ui.secondary(head, "🖼  갤러리에도 앨범 만들기");
+        album.setTextSize(14.5f);
+        album.setOnClickListener(v -> {
+            if (base.isEmpty()) return;
+            if ("docs".equals(kind)) GalleryAlbums.ask(this, base, "문서", false, this::filter);
+            else GalleryAlbums.ask(this, base, folderName, true, this::filter);
+        });
 
         empty = ui.body(null, "docs".equals(kind)
                 ? (ScanService.phase == ScanService.ML ? "문서를 찾는 중이에요. 조금만 기다려 주세요." : "문서 사진이 없어요.")
@@ -117,6 +127,11 @@ public class GridActivity extends Activity {
         s += " · 누르면 크게 봐요";
         sub.setText(s);
         adapter.notifyDataSetChanged();
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        GalleryAlbums.onResult(this, req, res);
     }
 
     class Adapter extends BaseAdapter {

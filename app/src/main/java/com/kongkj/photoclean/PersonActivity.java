@@ -62,8 +62,12 @@ public class PersonActivity extends Activity {
         lp.setMargins(0, 0, ui.dp(8), 0);
         btns.addView(rename, lp);
         btns.addView(merge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        btns.setPadding(0, 0, 0, ui.dp(10));
         root.addView(btns);
+        TextView album = ui.secondary(root, "🖼  갤러리에도 앨범 만들기");
+        album.setTextSize(14.5f);
+        album.setOnClickListener(v -> toGallery());
+        LinearLayout.LayoutParams alp = (LinearLayout.LayoutParams) album.getLayoutParams();
+        alp.setMargins(0, ui.dp(8), 0, ui.dp(10));
         rename.setOnClickListener(v -> askName());
         merge.setOnClickListener(v -> askMerge());
 
@@ -88,7 +92,7 @@ public class PersonActivity extends Activity {
         photos = People.photosOf(Store.all, person);
         name.setText(person.label());
         name.setTextColor(person.name.isEmpty() ? Ui.SUB : Ui.TEXT);
-        sub.setText(photos.size() + "장 · 사진을 누르면 고르기, 길게 누르면 크게 보기");
+        sub.setText(photos.size() + "장 · 누르면 고르기, 길게 누르면 크게 보기" + (sel.isEmpty() ? "" : "\n고른 " + sel.size() + "장만 갤러리 앨범으로 보낼 수 있어요"));
         face.show(person.cover());
         if (sel.isEmpty()) {
             notBtn.setText("잘못 묶인 사진을 골라 빼기");
@@ -143,6 +147,24 @@ public class PersonActivity extends Activity {
                 })
                 .setNegativeButton("취소", null)
                 .show();
+    }
+
+    /** 고른 사진(없으면 전부)을 갤러리의 '이름' 앨범으로 */
+    void toGallery() {
+        if (person.name.isEmpty()) {
+            Toast.makeText(this, "앨범 이름으로 쓸 수 있게 먼저 이름을 붙여 주세요", Toast.LENGTH_LONG).show();
+            askName();
+            return;
+        }
+        List<Photo> l = new ArrayList<>();
+        if (sel.isEmpty()) l.addAll(photos);
+        else for (Photo p : photos) if (sel.contains(p.id)) l.add(p);
+        GalleryAlbums.ask(this, l, person.name, true, () -> { sel.clear(); refresh(); });
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        GalleryAlbums.onResult(this, req, res);
     }
 
     void notThis() {
