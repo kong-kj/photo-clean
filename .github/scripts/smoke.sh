@@ -39,10 +39,9 @@ adb shell mkdir -p /sdcard/DCIM/Camera /sdcard/Pictures/Screenshots /sdcard/Pict
 for f in a blur dark face1 face2 face3 face4 doc; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
 adb push imgs/a_copy.jpg /sdcard/Pictures/KakaoTalk/a_copy.jpg
 adb push imgs/shot.png /sdcard/Pictures/Screenshots/shot.png
-for f in /sdcard/DCIM/Camera/*.jpg /sdcard/Pictures/KakaoTalk/a_copy.jpg /sdcard/Pictures/Screenshots/shot.png; do
-  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$f >/dev/null
+for f in DCIM/Camera/a.jpg DCIM/Camera/blur.jpg DCIM/Camera/dark.jpg DCIM/Camera/face1.jpg DCIM/Camera/face2.jpg DCIM/Camera/face3.jpg DCIM/Camera/face4.jpg DCIM/Camera/doc.jpg Pictures/KakaoTalk/a_copy.jpg Pictures/Screenshots/shot.png; do
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/$f >/dev/null
 done
-adb shell 'for f in /sdcard/DCIM/Camera/*.jpg; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$f >/dev/null; done'
 sleep 8
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES || adb shell pm grant $PKG android.permission.READ_EXTERNAL_STORAGE
 adb shell pm grant $PKG android.permission.ACCESS_MEDIA_LOCATION || true

@@ -200,7 +200,7 @@ public class Store {
     public static String size(long b) {
         if (b >= 1L << 30) return String.format(java.util.Locale.KOREA, "%.1fGB", b / (double) (1L << 30));
         if (b >= 1L << 20) return String.format(java.util.Locale.KOREA, "%.0fMB", b / (double) (1L << 20));
-        return Math.max(1, b / 1024) + "KB";
+        return b <= 0 ? "0KB" : Math.max(1, b / 1024) + "KB";
     }
 
     static class Uf {
