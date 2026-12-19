@@ -25,6 +25,11 @@ ast.crop((0, 0, 400, 400)).resize((900, 900)).save('imgs/face2.jpg', quality=90)
 bg = Image.new('RGB', (1600, 1100), (230, 220, 200)); bg.paste(ast.resize((600, 600)), (80, 300)); bg.paste(ast.resize((500, 500)).transpose(Image.FLIP_LEFT_RIGHT), (900, 200))
 bg.save('imgs/face3.jpg', quality=90)
 ast.transpose(Image.FLIP_LEFT_RIGHT).resize((800, 800)).save('imgs/face4.jpg', quality=88)
+# 다른 사람 (cameraman 공개 사진)
+cam = Image.fromarray(data.camera()).convert('RGB')
+cam.crop((150, 20, 400, 270)).resize((900, 900)).save('imgs/cam1.jpg', quality=92)
+cam.crop((120, 0, 420, 300)).resize((1000, 1000)).save('imgs/cam2.jpg', quality=88)
+cam.crop((170, 40, 380, 250)).resize((800, 800)).save('imgs/cam3.jpg', quality=90)
 # 문서
 doc = Image.new('RGB', (1000, 1400), (250, 250, 245)); dd = ImageDraw.Draw(doc)
 try:
@@ -36,10 +41,10 @@ for i, l in enumerate(lines): dd.text((80, 120 + i * 90), l, fill=(20, 20, 20), 
 doc.save('imgs/doc.jpg', quality=92)
 PY
 adb shell mkdir -p /sdcard/DCIM/Camera /sdcard/Pictures/Screenshots /sdcard/Pictures/KakaoTalk
-for f in a blur dark face1 face2 face3 face4 doc; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
+for f in a blur dark face1 face2 face3 face4 cam1 cam2 cam3 doc; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
 adb push imgs/a_copy.jpg /sdcard/Pictures/KakaoTalk/a_copy.jpg
 adb push imgs/shot.png /sdcard/Pictures/Screenshots/shot.png
-for f in DCIM/Camera/a.jpg DCIM/Camera/blur.jpg DCIM/Camera/dark.jpg DCIM/Camera/face1.jpg DCIM/Camera/face2.jpg DCIM/Camera/face3.jpg DCIM/Camera/face4.jpg DCIM/Camera/doc.jpg Pictures/KakaoTalk/a_copy.jpg Pictures/Screenshots/shot.png; do
+for f in DCIM/Camera/a.jpg DCIM/Camera/blur.jpg DCIM/Camera/dark.jpg DCIM/Camera/face1.jpg DCIM/Camera/face2.jpg DCIM/Camera/face3.jpg DCIM/Camera/face4.jpg DCIM/Camera/cam1.jpg DCIM/Camera/cam2.jpg DCIM/Camera/cam3.jpg DCIM/Camera/doc.jpg Pictures/KakaoTalk/a_copy.jpg Pictures/Screenshots/shot.png; do
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/$f >/dev/null
 done
 adb shell content call --uri content://media --method scan_volume --arg external_primary || true
@@ -49,7 +54,7 @@ adb shell pm grant $PKG android.permission.ACCESS_MEDIA_LOCATION || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 adb shell am start -n $PKG/com.kongkj.photoclean.MainActivity --ez autoscan true
-sleep 90
+sleep 120
 
 tap() { # 화면에서 글자를 찾아 누르기
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
