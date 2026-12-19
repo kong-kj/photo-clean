@@ -81,19 +81,25 @@ public class Store {
                 if (sameRatio(s.get(idx.get(0)), s.get(idx.get(k)))) du.union(idx.get(0), idx.get(k));
             }
         }
-        // 해시가 1~3비트만 다른 사본 (다시 저장하면서 살짝 바뀐 것) - 시간이 가까운 것끼리 + 같은 해시 앞 16비트
-        Map<Long, List<Integer>> byTop = new HashMap<>();
+        // 다시 저장하면서 살짝 바뀐 사본: 해시 차이 6비트 이하 + 밝기 비슷 + 비율 같음
+        // 64비트를 8조각으로 나눠 한 조각이라도 같은 것끼리만 비교 (차이 7비트 이하면 반드시 한 조각은 같음)
+        Map<Integer, List<Integer>> bands = new HashMap<>();
         for (int i = 0; i < n; i++) {
             long h = s.get(i).hash;
             if (h == 0 || h == -1L) continue;
-            byTop.computeIfAbsent(h >>> 48, k -> new ArrayList<>()).add(i);
+            for (int k = 0; k < 8; k++) {
+                int key = (k << 8) | (int) ((h >>> (k * 8)) & 0xFF);
+                bands.computeIfAbsent(key, x -> new ArrayList<>()).add(i);
+            }
         }
-        for (List<Integer> idx : byTop.values()) {
-            if (idx.size() > 400) continue;
-            for (int a = 0; a < idx.size(); a++) {
-                for (int b = a + 1; b < idx.size(); b++) {
-                    Photo x = s.get(idx.get(a)), y = s.get(idx.get(b));
-                    if (Long.bitCount(x.hash ^ y.hash) <= 3 && sameRatio(x, y)) du.union(idx.get(a), idx.get(b));
+        for (List<Integer> idx : bands.values()) {
+            if (idx.size() > 3000) continue;
+            for (int a2 = 0; a2 < idx.size(); a2++) {
+                Photo x = s.get(idx.get(a2));
+                for (int b2 = a2 + 1; b2 < idx.size(); b2++) {
+                    Photo y = s.get(idx.get(b2));
+                    if (Long.bitCount(x.hash ^ y.hash) <= 6 && Math.abs(x.lum - y.lum) < 4
+                            && sameRatio(x, y)) du.union(idx.get(a2), idx.get(b2));
                 }
             }
         }
