@@ -29,14 +29,14 @@ jobs:
       - name: 인터넷 권한이 없는지 검사 (있으면 빌드 실패)
         run: |
           AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
-          $AAPT2 dump permissions app/build/outputs/apk/debug/app-debug.apk | tee perms.txt
+          $AAPT2 dump permissions app/build/outputs/apk/debug/app-arm64-v8a-debug.apk | tee perms.txt
           if grep -q "android.permission.INTERNET\|ACCESS_NETWORK_STATE" perms.txt; then
             echo "::error::인터넷 권한이 들어갔어요. 사진싹은 사진을 밖으로 보내지 않아요."
             exit 1
           fi
 
       - name: Rename
-        run: cp app/build/outputs/apk/debug/app-debug.apk sajinssak.apk
+        run: cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk sajinssak.apk
 
       - name: 폰에서 바로 받을 수 있게 Release로 올리기
         uses: softprops/action-gh-release@v2

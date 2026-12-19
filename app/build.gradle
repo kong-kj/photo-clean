@@ -27,6 +27,15 @@ android {
         debug { signingConfig signingConfigs.fixed }
         release { minifyEnabled false }
     }
+    // 폰용(arm64)과 에뮬레이터용(x86_64) 설치 파일을 따로 만들어 크기를 줄임
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'x86_64'
+            universalApk false
+        }
+    }
     androidResources {
         noCompress 'tflite'   // 모델 파일을 압축 없이 넣어야 바로 읽을 수 있음
     }

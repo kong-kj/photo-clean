@@ -1,5 +1,5 @@
 set -x
-APK=app/build/outputs/apk/debug/app-debug.apk
+APK=app/build/outputs/apk/debug/app-x86_64-debug.apk
 PKG=com.kongkj.sajinssak
 adb install -r $APK
 python3 - <<'PY'
