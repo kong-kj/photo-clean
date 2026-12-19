@@ -39,7 +39,6 @@ public class ReviewActivity extends Activity {
     List<Photo> list = Collections.emptyList();
     BaseAdapter adapter;
     TextView sub, delBtn, allBtn, empty;
-    Set<Long> pending = new HashSet<>();
 
     boolean isGroup() { return Store.DUP.equals(kind) || Store.SIMILAR.equals(kind); }
 
@@ -219,31 +218,67 @@ public class ReviewActivity extends Activity {
         });
     }
 
+    // 한 번에 너무 많이 보내면 안드로이드가 거절해서 나눠 보냄
+    static final int BATCH = 500;
+    final List<List<Photo>> queue = new ArrayList<>();
+    int doneCount;
+    long doneBytes;
+
     void trash() {
         if (sel.isEmpty()) return;
+        queue.clear();
+        doneCount = 0;
+        doneBytes = 0;
+        List<Photo> cur = new ArrayList<>();
+        for (Photo p : photos()) {
+            if (!sel.contains(p.id)) continue;
+            cur.add(p);
+            if (cur.size() >= BATCH) { queue.add(cur); cur = new ArrayList<>(); }
+        }
+        if (!cur.isEmpty()) queue.add(cur);
+        nextBatch();
+    }
+
+    void nextBatch() {
+        if (queue.isEmpty()) { finishTrash(); return; }
+        List<Photo> batch = queue.get(0);
         List<Uri> uris = new ArrayList<>();
-        pending = new HashSet<>(sel);
-        for (Photo p : photos()) if (pending.contains(p.id)) uris.add(p.uri());
+        for (Photo p : batch) uris.add(p.uri());
         try {
             PendingIntent pi = MediaStore.createTrashRequest(getContentResolver(), uris, true);
             startIntentSenderForResult(pi.getIntentSender(), REQ_TRASH, null, 0, 0, 0);
         } catch (IntentSender.SendIntentException | RuntimeException e) {
+            queue.clear();
             Toast.makeText(this, "휴지통으로 보내지 못했어요: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            finishTrash();
         }
+    }
+
+    void finishTrash() {
+        if (doneCount > 0) {
+            Toast.makeText(this, doneCount + "장을 휴지통으로 보냈어요 (" + Store.size(doneBytes) + ")", Toast.LENGTH_LONG).show();
+        }
+        load(false);
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != REQ_TRASH) return;
+        if (req != REQ_TRASH || queue.isEmpty()) return;
+        List<Photo> batch = queue.remove(0);
         if (res == RESULT_OK) {
-            long bytes = 0;
-            for (Photo p : photos()) if (pending.contains(p.id)) bytes += p.size;
-            Store.remove(pending);
-            sel.removeAll(pending);
-            Toast.makeText(this, pending.size() + "장을 휴지통으로 보냈어요 (" + Store.size(bytes) + ")", Toast.LENGTH_LONG).show();
-            load(false);
+            List<Long> ids = new ArrayList<>();
+            for (Photo p : batch) { ids.add(p.id); doneBytes += p.size; }
+            doneCount += ids.size();
+            Store.remove(ids);
+            sel.removeAll(ids);
+            if (!queue.isEmpty()) {
+                Toast.makeText(this, "나머지 사진도 이어서 보낼게요 (" + queue.size() + "번 남음)", Toast.LENGTH_SHORT).show();
+            }
+            nextBatch();
+        } else {
+            queue.clear();
+            finishTrash();
         }
-        pending.clear();
     }
 
     class GridAdapter extends BaseAdapter {
