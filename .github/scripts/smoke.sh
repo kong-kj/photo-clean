@@ -37,4 +37,6 @@ sleep 20
 adb exec-out screencap -p > out/main.png
 adb logcat -d | grep -E "AndroidRuntime|FATAL|photoclean" > out/log.txt || true
 cat out/log.txt
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""' | tee out/ui.txt
 if grep -q "FATAL EXCEPTION" out/log.txt; then exit 1; fi
