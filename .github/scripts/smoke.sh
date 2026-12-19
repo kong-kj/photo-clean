@@ -59,8 +59,11 @@ show() {
   echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
 }
 tap "똑같은 사진"; show "똑같은 사진 화면"
+tap "모두 선택"; show "똑같은-모두선택 후"
+tap "선택 해제"; show "똑같은-해제 후"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "흐린 사진"; show "흐린 사진 화면"
+tap "모두 선택"; show "흐린-모두선택 후"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input swipe 500 1800 500 300; sleep 2
 tap "날짜·장소별 폴더로 나누기"; show "앨범 정리 화면"
