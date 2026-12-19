@@ -194,9 +194,9 @@ public class MainActivity extends Activity {
             android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
             hs.setHorizontalScrollBarEnabled(false);
             LinearLayout line = new LinearLayout(this);
-            int n = 0;
+            int shownP = 0;
             for (People.Person p : People.list) {
-                if (n++ >= 15) break;
+                if (shownP++ >= 15) break;
                 LinearLayout cell = ui.column();
                 cell.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
                 FaceView fv = new FaceView(this);
