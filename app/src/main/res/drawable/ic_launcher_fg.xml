@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 사진 액자 -->
+    <path android:fillColor="#FFF3D592"
+        android:pathData="M34,38h40a4,4 0,0 1,4 4v28a4,4 0,0 1,-4 4h-40a4,4 0,0 1,-4 -4v-28a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#FF1A1D25"
+        android:pathData="M36,42h36v26h-36z" />
+    <!-- 산 -->
+    <path android:fillColor="#FFB8873D"
+        android:pathData="M36,68l11,-13l7,8l5,-5l13,10z" />
+    <!-- 해 -->
+    <path android:fillColor="#FFF3D592"
+        android:pathData="M62,50m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" />
+    <!-- 반짝임 -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M76,28l2,6l6,2l-6,2l-2,6l-2,-6l-6,-2l6,-2z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M28,74l1.2,3.3l3.3,1.2l-3.3,1.2l-1.2,3.3l-1.2,-3.3l-3.3,-1.2l3.3,-1.2z" />
+</vector>
