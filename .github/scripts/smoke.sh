@@ -75,11 +75,17 @@ show() {
 }
 show "첫 화면"
 adb exec-out screencap -p > out/main.png
+adb shell input swipe 500 1600 500 700; sleep 2
 tap "🗓 월별"; show "월별"
 tap "2026년 12월"; show "월 앨범"
-tap "face1.jpg" ; adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input tap 200 900; sleep 3; show "사진 보기"
+adb shell input swipe 900 1000 200 1000; sleep 2; show "넘긴 뒤"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "📍 장소별"; show "장소별"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input swipe 500 700 500 1700; sleep 2
 tap "전체 1명"; show "인물 화면"
 tap "이름 없음"; show "한 사람 화면"
 adb shell input keyevent KEYCODE_BACK; sleep 2
