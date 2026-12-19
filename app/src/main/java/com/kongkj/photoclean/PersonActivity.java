@@ -163,7 +163,7 @@ public class PersonActivity extends Activity {
             ThumbView t = cv instanceof ThumbView ? (ThumbView) cv : new ThumbView(PersonActivity.this);
             Photo p = photos.get(i);
             t.selected = sel.contains(p.id);
-            t.check = true;
+            t.showCheck = true;
             t.show(p);
             t.invalidate();
             t.setOnClickListener(v -> {

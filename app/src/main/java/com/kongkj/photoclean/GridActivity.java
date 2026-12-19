@@ -127,7 +127,7 @@ public class GridActivity extends Activity {
         @Override public View getView(int i, View cv, ViewGroup parent) {
             ThumbView t = cv instanceof ThumbView ? (ThumbView) cv : new ThumbView(GridActivity.this);
             Photo p = shown.get(i);
-            t.check = false;
+            t.showCheck = false;
             t.selected = false;
             t.show(p);
             t.invalidate();

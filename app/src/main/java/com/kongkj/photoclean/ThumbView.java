@@ -19,7 +19,7 @@ import java.util.concurrent.Executors;
 
 /** 정사각형 사진 칸: 선택 표시 + '남김 추천' 표시 */
 public class ThumbView extends ImageView {
-    public boolean selected, keep, check = true;
+    public boolean selected, keep, showCheck = true;
     public volatile long photoId = -1;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path check = new Path();
@@ -57,7 +57,7 @@ public class ThumbView extends ImageView {
             check.lineTo(cx - 1.5f * d, cy + 3.5f * d);
             check.lineTo(cx + 5 * d, cy - 4 * d);
             c.drawPath(check, p);
-        } else if (check) {
+        } else if (showCheck) {
             p.setStyle(Paint.Style.FILL);
             p.setColor(0x55000000);
             c.drawCircle(cx, cy, r, p);
