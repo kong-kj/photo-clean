@@ -20,6 +20,18 @@ public class Photo {
     public float lum;        // 평균 밝기 0~255
     public double lat = Double.NaN, lon = Double.NaN;
 
+    // 얼굴·문서 분석 결과 (ml == false면 아직 안 함)
+    public boolean ml;
+    public int faceCount;          // 찾은 얼굴 수 (작은 얼굴 포함)
+    public float[][] embs = new float[0][];   // 비교에 쓸 얼굴의 특징값
+    public float[][] boxes = new float[0][];  // 그 얼굴 위치 (0~1 비율: left, top, right, bottom)
+    public int textChars, textLines;
+    public String text = "";
+
+    public boolean isDoc() {
+        return ml && (textChars >= 80 || (textChars >= 30 && textLines >= 3));
+    }
+
     public Uri uri() {
         return ContentUris.withAppendedId(
                 MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), id);

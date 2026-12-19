@@ -1,0 +1,138 @@
+package com.kongkj.photoclean;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.EditText;
+import android.widget.GridView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** 사진 모아 보기: 문서(글자 검색) / 같이 찍은 사진 */
+public class GridActivity extends Activity {
+    Ui ui;
+    String kind;
+    List<Photo> base = new ArrayList<>(), shown = new ArrayList<>();
+    BaseAdapter adapter;
+    TextView sub, empty;
+    String query = "";
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        if (!Store.ready()) { finish(); return; }
+        ui = new Ui(this);
+        kind = getIntent().getStringExtra("kind");
+        LinearLayout root = ui.column();
+        root.setPadding(ui.dp(14), ui.dp(18), ui.dp(14), ui.dp(10));
+        LinearLayout head = ui.column();
+        head.setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8));
+        root.addView(head);
+
+        if ("docs".equals(kind)) {
+            ui.gradientTitle(head, "문서", 26);
+            base = Store.docs;
+        } else {
+            Set<Integer> ids = new HashSet<>();
+            int[] arr = getIntent().getIntArrayExtra("ids");
+            if (arr != null) for (int i : arr) ids.add(i);
+            StringBuilder names = new StringBuilder();
+            for (int i : ids) {
+                People.Person p = People.get(i);
+                if (p == null) continue;
+                if (names.length() > 0) names.append(" · ");
+                names.append(p.label());
+            }
+            ui.gradientTitle(head, "같이 찍은 사진", 26);
+            ui.text(head, names.toString(), 15, Ui.ACC_L).setPadding(0, ui.dp(2), 0, 0);
+            base = People.together(Store.all, ids);
+        }
+        sub = ui.body(head, "");
+
+        if ("docs".equals(kind)) {
+            EditText search = new EditText(this);
+            search.setHint("🔍  사진 속 글자로 찾기 (예: 영수증, 계약)");
+            search.setHintTextColor(0xFF6B717D);
+            search.setTextColor(Ui.TEXT);
+            search.setSingleLine(true);
+            search.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(0xFF12141A);
+            g.setCornerRadius(ui.dp(16));
+            g.setStroke(ui.dp(1), Ui.CARD_STROKE);
+            search.setBackground(g);
+            search.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
+                @Override public void onTextChanged(CharSequence s, int a, int c, int d) { }
+                @Override public void afterTextChanged(Editable s) { query = s.toString().trim(); filter(); }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, ui.dp(4), 0, 0);
+            head.addView(search, lp);
+        }
+
+        empty = ui.body(null, "docs".equals(kind)
+                ? (ScanService.phase == ScanService.ML ? "문서를 찾는 중이에요. 조금만 기다려 주세요." : "문서 사진이 없어요.")
+                : "이 사람들이 같이 나온 사진이 없어요.");
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(ui.dp(20), ui.dp(50), ui.dp(20), 0);
+        GridView gv = new GridView(this);
+        gv.setNumColumns(3);
+        gv.setHorizontalSpacing(ui.dp(4));
+        gv.setVerticalSpacing(ui.dp(4));
+        gv.setSelector(new android.graphics.drawable.ColorDrawable(0));
+        adapter = new Adapter();
+        gv.setAdapter(adapter);
+        gv.setEmptyView(empty);
+        root.addView(empty, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(gv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        ui.setContent(root);
+        filter();
+    }
+
+    void filter() {
+        if (query.isEmpty()) shown = base;
+        else {
+            String q = query.toLowerCase(Locale.ROOT).replace(" ", "");
+            List<Photo> l = new ArrayList<>();
+            for (Photo p : base) {
+                if (p.text != null && p.text.toLowerCase(Locale.ROOT).replaceAll("\\s", "").contains(q)) l.add(p);
+            }
+            shown = l;
+        }
+        String s = shown.size() + "장";
+        if (!query.isEmpty()) s += " ('" + query + "' 들어간 문서)";
+        s += " · 누르면 크게 봐요";
+        sub.setText(s);
+        adapter.notifyDataSetChanged();
+    }
+
+    class Adapter extends BaseAdapter {
+        @Override public int getCount() { return shown.size(); }
+        @Override public Object getItem(int i) { return shown.get(i); }
+        @Override public long getItemId(int i) { return shown.get(i).id; }
+
+        @Override public View getView(int i, View cv, ViewGroup parent) {
+            ThumbView t = cv instanceof ThumbView ? (ThumbView) cv : new ThumbView(GridActivity.this);
+            Photo p = shown.get(i);
+            t.check = false;
+            t.selected = false;
+            t.show(p);
+            t.invalidate();
+            t.setOnClickListener(v -> startActivity(new Intent(GridActivity.this, ViewerActivity.class).putExtra("id", p.id)));
+            return t;
+        }
+    }
+}

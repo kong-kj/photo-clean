@@ -30,7 +30,7 @@ jobs:
         run: |
           AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
           $AAPT2 dump permissions app/build/outputs/apk/debug/app-debug.apk | tee perms.txt
-          if grep -q "android.permission.INTERNET" perms.txt; then
+          if grep -q "android.permission.INTERNET\|ACCESS_NETWORK_STATE" perms.txt; then
             echo "::error::인터넷 권한이 들어갔어요. 사진싹은 사진을 밖으로 보내지 않아요."
             exit 1
           fi

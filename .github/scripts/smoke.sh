@@ -2,9 +2,9 @@ set -x
 APK=app/build/outputs/apk/debug/app-debug.apk
 PKG=com.kongkj.sajinssak
 adb install -r $APK
-# 시험용 사진: 똑같은 사진 2장, 흐린 사진, 어두운 사진, 스크린샷
 python3 - <<'PY'
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from skimage import data
 import random, os
 os.makedirs('imgs', exist_ok=True)
 random.seed(1)
@@ -15,31 +15,41 @@ for i in range(80):
     d.rectangle([x, y, x+random.randint(20,150), y+random.randint(20,150)], fill=tuple(random.randint(0,255) for _ in range(3)))
 im.save('imgs/a.jpg', quality=95)
 im.save('imgs/a_copy.jpg', quality=70)
-im.rotate(2).save('imgs/a_burst.jpg', quality=90)
 im.filter(ImageFilter.GaussianBlur(12)).save('imgs/blur.jpg')
 Image.eval(im, lambda v: v//12).save('imgs/dark.jpg')
 im.save('imgs/shot.png')
+# 얼굴 사진 (NASA 공개 사진) 여러 장
+ast = Image.fromarray(data.astronaut())
+ast.resize((1024, 1024)).save('imgs/face1.jpg', quality=92)
+ast.crop((0, 0, 400, 400)).resize((900, 900)).save('imgs/face2.jpg', quality=90)
+bg = Image.new('RGB', (1600, 1100), (230, 220, 200)); bg.paste(ast.resize((600, 600)), (80, 300)); bg.paste(ast.resize((500, 500)).transpose(Image.FLIP_LEFT_RIGHT), (900, 200))
+bg.save('imgs/face3.jpg', quality=90)
+ast.transpose(Image.FLIP_LEFT_RIGHT).resize((800, 800)).save('imgs/face4.jpg', quality=88)
+# 문서
+doc = Image.new('RGB', (1000, 1400), (250, 250, 245)); dd = ImageDraw.Draw(doc)
+try:
+    f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 34)
+except Exception:
+    f = ImageFont.load_default()
+lines = ["RECEIPT  Store #1024", "Coffee latte      4,500", "Sandwich          6,800", "Water             1,200", "TOTAL            12,500", "Card payment approved", "Thank you for visiting", "2026-12-19 14:22"]
+for i, l in enumerate(lines): dd.text((80, 120 + i * 90), l, fill=(20, 20, 20), font=f)
+doc.save('imgs/doc.jpg', quality=92)
 PY
 adb shell mkdir -p /sdcard/DCIM/Camera /sdcard/Pictures/Screenshots /sdcard/Pictures/KakaoTalk
-for f in a a_burst blur dark; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
+for f in a blur dark face1 face2 face3 face4 doc; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
 adb push imgs/a_copy.jpg /sdcard/Pictures/KakaoTalk/a_copy.jpg
 adb push imgs/shot.png /sdcard/Pictures/Screenshots/shot.png
-adb shell content call --uri content://media --method scan_volume --arg external_primary || true
-for f in DCIM/Camera/a.jpg DCIM/Camera/a_burst.jpg DCIM/Camera/blur.jpg DCIM/Camera/dark.jpg Pictures/KakaoTalk/a_copy.jpg Pictures/Screenshots/shot.png; do
-  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/$f >/dev/null
+for f in /sdcard/DCIM/Camera/*.jpg /sdcard/Pictures/KakaoTalk/a_copy.jpg /sdcard/Pictures/Screenshots/shot.png; do
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$f >/dev/null
 done
-sleep 5
+adb shell 'for f in /sdcard/DCIM/Camera/*.jpg; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$f >/dev/null; done'
+sleep 8
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES || adb shell pm grant $PKG android.permission.READ_EXTERNAL_STORAGE
 adb shell pm grant $PKG android.permission.ACCESS_MEDIA_LOCATION || true
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 adb shell am start -n $PKG/com.kongkj.photoclean.MainActivity --ez autoscan true
-sleep 20
-adb exec-out screencap -p > out/main.png
-adb logcat -d | grep -E "AndroidRuntime|FATAL|photoclean" > out/log.txt || true
-cat out/log.txt
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null
-adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""' | tee out/ui.txt
-if grep -q "FATAL EXCEPTION" out/log.txt; then exit 1; fi
+sleep 90
 
 tap() { # 화면에서 글자를 찾아 누르기
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
@@ -51,22 +61,23 @@ for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]
     if m.group(1)==sys.argv[1]:
         x1,y1,x2,y2=map(int,m.groups()[1:]); print((x1+x2)//2,(y1+y2)//2); break
 PY
-  adb shell input tap $(cat xy.txt)
+  [ -s xy.txt ] && adb shell input tap $(cat xy.txt) || echo "못 찾음: $1"
   sleep 4
 }
 show() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null
   echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
 }
+show "첫 화면"
+tap "인물별"; show "인물 화면"
+tap "이름 없음"; show "한 사람 화면"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "👥  같이 찍은 사진 찾기"; show "고르기"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "문서"; show "문서 화면"
+adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "똑같은 사진"; show "똑같은 사진 화면"
-tap "모두 선택"; show "똑같은-모두선택 후"
-tap "선택 해제"; show "똑같은-해제 후"
 adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "흐린 사진"; show "흐린 사진 화면"
-tap "모두 선택"; show "흐린-모두선택 후"
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input swipe 500 1800 500 300; sleep 2
-tap "날짜·장소별 폴더로 나누기"; show "앨범 정리 화면"
-tap "장소별"; sleep 3; show "장소별"
-adb logcat -d | grep -E "FATAL EXCEPTION" -A 25 && exit 1
+adb logcat -d | grep -E "FATAL EXCEPTION" -A 30 && exit 1
+adb logcat -d | grep -iE "photoclean|tflite|mlkit" | grep -iE "error|exception" | head -20
 exit 0

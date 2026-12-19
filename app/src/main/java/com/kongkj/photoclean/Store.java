@@ -20,7 +20,7 @@ public class Store {
     public static List<Photo> all;
     public static List<List<Photo>> dup = new ArrayList<>(), similar = new ArrayList<>();
     public static List<Photo> blurry = new ArrayList<>(), dark = new ArrayList<>(),
-            shots = new ArrayList<>(), messenger = new ArrayList<>();
+            shots = new ArrayList<>(), messenger = new ArrayList<>(), docs = new ArrayList<>();
     /** 그룹에서 남기길 추천하는 사진 */
     public static Set<Long> keep = new HashSet<>();
 
@@ -50,15 +50,24 @@ public class Store {
         if (all == null) return;
         blurry = new ArrayList<>(); dark = new ArrayList<>();
         shots = new ArrayList<>(); messenger = new ArrayList<>();
+        List<Photo> d = new ArrayList<>();
         for (Photo p : all) {
             boolean shot = p.isScreenshot();
+            if (!shot && p.isDoc()) d.add(p);
             if (shot) shots.add(p);
             else if (p.isMessenger()) messenger.add(p);
             if (!p.analyzed || shot) continue;
             if (p.lum < darkTh) dark.add(p);
             else if (p.sharp < blurTh) blurry.add(p);
         }
+        docs = d;
         groups();
+    }
+
+    public static Photo byId(long id) {
+        if (all == null) return null;
+        for (Photo p : all) if (p.id == id) return p;
+        return null;
     }
 
     /** 똑같은 사진 / 비슷한 사진 묶기 */

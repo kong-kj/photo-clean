@@ -270,6 +270,7 @@ public class ReviewActivity extends Activity {
             for (Photo p : batch) { ids.add(p.id); doneBytes += p.size; }
             doneCount += ids.size();
             Store.remove(ids);
+            People.build(this, Store.all);
             sel.removeAll(ids);
             if (!queue.isEmpty()) {
                 Toast.makeText(this, "나머지 사진도 이어서 보낼게요 (" + queue.size() + "번 남음)", Toast.LENGTH_SHORT).show();

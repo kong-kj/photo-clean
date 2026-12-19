@@ -29,6 +29,10 @@ public class ViewerActivity extends Activity {
         String info = DateFormat.format("yyyy년 M월 d일 a h:mm", ph.date) + "\n"
                 + ph.width + "×" + ph.height + " · " + Store.size(ph.size) + " · " + ph.relPath
                 + "\n선명도 " + Math.round(ph.sharp) + " · 밝기 " + Math.round(ph.lum);
+        if (ph.isDoc() && !ph.text.isEmpty()) {
+            String tx = ph.text.replace('\n', ' ');
+            info += "\n\n📄 " + (tx.length() > 160 ? tx.substring(0, 160) + "…" : tx);
+        }
         TextView t = ui.body(root, info);
         t.setPadding(ui.dp(6), ui.dp(10), ui.dp(6), 0);
         ui.setContent(root);

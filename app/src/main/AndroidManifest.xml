@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ML Kit 라이브러리가 넣는 인터넷 권한을 뺌: 사진·얼굴 정보는 폰 밖으로 안 나감 -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
+    <!-- 화면을 꺼도 계속 검사 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- 사진 읽기 (안드로이드 13+ / 12 이하) -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
@@ -30,5 +40,16 @@
         <activity android:name=".ReviewActivity" android:exported="false" />
         <activity android:name=".OrganizeActivity" android:exported="false" />
         <activity android:name=".ViewerActivity" android:exported="false" />
+        <activity android:name=".PeopleActivity" android:exported="false" />
+        <activity android:name=".PersonActivity" android:exported="false" />
+        <activity
+            android:name=".GridActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <service
+            android:name=".ScanService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>
