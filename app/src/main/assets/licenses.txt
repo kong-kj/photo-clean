@@ -11,3 +11,6 @@
 
 ■ Google ML Kit (얼굴 찾기, 한국어 글자 인식)
   ML Kit 이용약관 — https://developers.google.com/ml-kit/terms
+
+■ 대한민국 시·도 경계 (통계청, 2013) — southkorea-maps 프로젝트 가공본
+  https://github.com/southkorea/southkorea-maps (KOSTAT 데이터: 자유 이용·변형 가능)

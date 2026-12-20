@@ -447,6 +447,7 @@ public class MainActivity extends Activity {
         List<Photo> withLoc = new ArrayList<>();
         if (placeCover != null) withLoc.add(placeCover);
         tiles.add(new Object[]{"📍 장소별", withLoc, (Runnable) () -> startActivity(new Intent(this, AlbumsActivity.class).putExtra("kind", "place"))});
+        tiles.add(new Object[]{"🗺 지도", withLoc, (Runnable) () -> startActivity(new Intent(this, MapActivity.class))});
         tiles.add(new Object[]{"📱 스크린샷", Store.shots, (Runnable) () -> AlbumsActivity.open(this, "스크린샷", Store.shots)});
         tiles.add(new Object[]{"💬 메신저·다운로드", Store.messenger, (Runnable) () -> AlbumsActivity.open(this, "메신저·다운로드", Store.messenger)});
         LinearLayout row = null;
@@ -459,7 +460,7 @@ public class MainActivity extends Activity {
             }
             @SuppressWarnings("unchecked") List<Photo> l = (List<Photo>) t[1];
             TileView tv = new TileView(this);
-            boolean count = !"🗓 월별".equals(t[0]) && !"📍 장소별".equals(t[0]);
+            boolean count = !"🗓 월별".equals(t[0]) && !"📍 장소별".equals(t[0]) && !"🗺 지도".equals(t[0]);
             tv.set((String) t[0], l.size(), l.isEmpty() ? null : l.get(0));
             if ("🎉 모임·여행".equals(t[0])) tv.count.setText(l.size() + "번");
             if (!count) tv.count.setText(l.isEmpty() ? "위치 정보 없음" : "보기 ›");
