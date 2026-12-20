@@ -39,6 +39,21 @@ except Exception:
 lines = ["RECEIPT  Store #1024", "Coffee latte      4,500", "Sandwich          6,800", "Water             1,200", "TOTAL            12,500", "Card payment approved", "Thank you for visiting", "2026-12-19 14:22"]
 for i, l in enumerate(lines): dd.text((80, 120 + i * 90), l, fill=(20, 20, 20), font=f)
 doc.save('imgs/doc.jpg', quality=92)
+# 날짜·위치 넣기 (성장 기록·지도 시험용)
+import piexif, datetime
+def tag(fn, days_ago, lat, lon):
+    t = (datetime.datetime.now() - datetime.timedelta(days=days_ago)).strftime('%Y:%m:%d %H:%M:%S').encode()
+    def dms(v):
+        v = abs(v); d = int(v); m = int((v - d) * 60); s = round(((v - d) * 60 - m) * 60 * 100)
+        return ((d, 1), (m, 1), (s, 100))
+    ex = {'Exif': {piexif.ExifIFD.DateTimeOriginal: t},
+          'GPS': {piexif.GPSIFD.GPSLatitudeRef: b'N', piexif.GPSIFD.GPSLatitude: dms(lat),
+                  piexif.GPSIFD.GPSLongitudeRef: b'E', piexif.GPSIFD.GPSLongitude: dms(lon)}}
+    piexif.insert(piexif.dump(ex), 'imgs/' + fn)
+tag('face1.jpg', 365, 37.5665, 126.9780)     # 작년 오늘, 서울
+tag('face2.jpg', 730, 33.4996, 126.5312)     # 재작년, 제주
+tag('face4.jpg', 1095, 35.1796, 129.0756)    # 3년 전, 부산
+tag('face3.jpg', 0, 37.5700, 126.9800)       # 오늘, 서울
 PY
 adb shell mkdir -p /sdcard/DCIM/Camera /sdcard/Pictures/Screenshots /sdcard/Pictures/KakaoTalk
 for f in a blur dark face1 face2 face3 face4 cam1 cam2 cam3 doc; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
@@ -74,12 +89,14 @@ show() {
   echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
 }
 show "첫 화면"
-adb exec-out screencap -p > out/1-photos.png
-adb shell input tap 160 625; sleep 4; adb exec-out screencap -p > out/2-albums.png; show "앨범 탭"
-adb shell input tap 267 625; sleep 3; adb exec-out screencap -p > out/3-clean.png; show "정리 탭"
-adb shell input tap 53 625; sleep 3
-adb shell input tap 40 140; sleep 4; adb exec-out screencap -p > out/4-viewer.png; show "사진 보기"
-adb shell input swipe 280 350 40 350 200; sleep 3; adb exec-out screencap -p > out/5-next.png
+adb shell input tap 160 625; sleep 4
+adb shell input swipe 160 560 160 200 600; sleep 2
+adb exec-out screencap -p > out/1-albums.png; show "앨범 탭"
+tap "🗺 지도"; sleep 4; adb exec-out screencap -p > out/2-map.png; show "지도"
 adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input swipe 160 200 160 600 600; sleep 2
+tap "이름 없음"; sleep 3; adb exec-out screencap -p > out/3-person.png; show "사람"
+tap "📈  성장 기록 · 지난 해 오늘 · 콜라주"; sleep 4; adb exec-out screencap -p > out/4-growth.png; show "성장"
+tap "콜라주 만들기"; sleep 8; adb exec-out screencap -p > out/5-collage.png; show "콜라주"
 adb logcat -d | grep -E "FATAL EXCEPTION" -A 30 && exit 1
 exit 0
