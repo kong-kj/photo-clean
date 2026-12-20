@@ -39,6 +39,14 @@ except Exception:
 lines = ["RECEIPT  Store #1024", "Coffee latte      4,500", "Sandwich          6,800", "Water             1,200", "TOTAL            12,500", "Card payment approved", "Thank you for visiting", "2026-12-19 14:22"]
 for i, l in enumerate(lines): dd.text((80, 120 + i * 90), l, fill=(20, 20, 20), font=f)
 doc.save('imgs/doc.jpg', quality=92)
+sens = Image.new('RGB', (1000, 700), (245, 245, 240)); sd = ImageDraw.Draw(sens)
+for i, l in enumerate(["ID CARD", "NAME HONG GILDONG", "900101-1234567", "SEOUL", "ISSUED 2020.01.01"]):
+    sd.text((60, 80 + i * 100), l, fill=(10, 10, 10), font=f)
+sens.save('imgs/sens.jpg', quality=92)
+sch = Image.new('RGB', (1000, 1300), (255, 250, 245)); cd = ImageDraw.Draw(sch)
+for i, l in enumerate(["Wedding Invitation", "2027.05.15", "PM 1:30", "Seoul Hall 3F", "Please come", "Thank you"]):
+    cd.text((80, 120 + i * 110), l, fill=(30, 30, 30), font=f)
+sch.save('imgs/sched.jpg', quality=92)
 # 날짜·위치 넣기 (성장 기록·지도 시험용)
 import piexif, datetime
 def tag(fn, days_ago, lat, lon):
@@ -56,10 +64,10 @@ tag('face4.jpg', 1095, 35.1796, 129.0756)    # 3년 전, 부산
 tag('face3.jpg', 0, 37.5700, 126.9800)       # 오늘, 서울
 PY
 adb shell mkdir -p /sdcard/DCIM/Camera /sdcard/Pictures/Screenshots /sdcard/Pictures/KakaoTalk
-for f in a blur dark face1 face2 face3 face4 cam1 cam2 cam3 doc; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
+for f in a blur dark face1 face2 face3 face4 cam1 cam2 cam3 doc sens sched; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
 adb push imgs/a_copy.jpg /sdcard/Pictures/KakaoTalk/a_copy.jpg
 adb push imgs/shot.png /sdcard/Pictures/Screenshots/shot.png
-for f in DCIM/Camera/a.jpg DCIM/Camera/blur.jpg DCIM/Camera/dark.jpg DCIM/Camera/face1.jpg DCIM/Camera/face2.jpg DCIM/Camera/face3.jpg DCIM/Camera/face4.jpg DCIM/Camera/cam1.jpg DCIM/Camera/cam2.jpg DCIM/Camera/cam3.jpg DCIM/Camera/doc.jpg Pictures/KakaoTalk/a_copy.jpg Pictures/Screenshots/shot.png; do
+for f in DCIM/Camera/a.jpg DCIM/Camera/blur.jpg DCIM/Camera/dark.jpg DCIM/Camera/face1.jpg DCIM/Camera/face2.jpg DCIM/Camera/face3.jpg DCIM/Camera/face4.jpg DCIM/Camera/cam1.jpg DCIM/Camera/cam2.jpg DCIM/Camera/cam3.jpg DCIM/Camera/doc.jpg DCIM/Camera/sens.jpg DCIM/Camera/sched.jpg Pictures/KakaoTalk/a_copy.jpg Pictures/Screenshots/shot.png; do
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/$f >/dev/null
 done
 adb shell content call --uri content://media --method scan_volume --arg external_primary || true
@@ -67,6 +75,7 @@ sleep 8
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES || adb shell pm grant $PKG android.permission.READ_EXTERNAL_STORAGE
 adb shell pm grant $PKG android.permission.ACCESS_MEDIA_LOCATION || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+adb shell pm grant $PKG android.permission.READ_MEDIA_VIDEO || true
 adb logcat -c
 adb shell am start -n $PKG/com.kongkj.photoclean.MainActivity --ez autoscan true
 sleep 120
@@ -89,14 +98,9 @@ show() {
   echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
 }
 show "첫 화면"
-adb shell input tap 160 625; sleep 4; adb exec-out screencap -p > out/1-albums.png; show "앨범 탭"
-adb shell input swipe 160 560 160 200 600; sleep 2
-tap "📄 문서"; sleep 4; adb exec-out screencap -p > out/2-docs.png; show "문서"
-adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "🎉 모임·여행"; sleep 4; adb exec-out screencap -p > out/3-events.png; show "모임"
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input swipe 160 200 160 600 600; sleep 2
-tap "이름 없음"; sleep 3; adb exec-out screencap -p > out/4-person.png; show "사람"
-adb logcat -d | grep -iE "photoclean" | grep -iE "skip face|faces=" | head -20
+adb shell input tap 267 625; sleep 4; adb exec-out screencap -p > out/1-clean.png; show "정리 탭"
+adb shell input swipe 160 560 160 150 600; sleep 2; adb exec-out screencap -p > out/2-clean2.png
+adb shell input swipe 160 560 160 150 600; sleep 2; adb exec-out screencap -p > out/3-clean3.png
+adb shell input tap 160 625; sleep 4; adb exec-out screencap -p > out/4-albums.png; show "앨범 탭"
 adb logcat -d | grep -E "FATAL EXCEPTION" -A 30 && exit 1
 exit 0
