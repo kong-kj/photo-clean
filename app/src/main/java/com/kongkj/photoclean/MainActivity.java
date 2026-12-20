@@ -432,6 +432,17 @@ public class MainActivity extends Activity {
         List<Photo> evCover = new ArrayList<>();
         for (Events.Event e : evs) evCover.add(e.photos.get(0));
         tiles.add(new Object[]{"🎉 모임·여행", evCover, (Runnable) () -> startActivity(new Intent(this, EventsActivity.class))});
+        List<Photo> ago = new ArrayList<>();
+        java.util.Calendar nowC = java.util.Calendar.getInstance();
+        for (Photo p : Store.all) {
+            if (p.isScreenshot() || p.isMessenger()) continue;
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            c.setTimeInMillis(p.date);
+            if (c.get(java.util.Calendar.YEAR) >= nowC.get(java.util.Calendar.YEAR)) continue;
+            int d = Math.abs(c.get(java.util.Calendar.DAY_OF_YEAR) - nowC.get(java.util.Calendar.DAY_OF_YEAR));
+            if (d <= 3 || d >= 362) ago.add(p);
+        }
+        if (!ago.isEmpty()) tiles.add(0, new Object[]{"📅 지난 해 오늘", ago, (Runnable) () -> AlbumsActivity.open(this, "지난 해 오늘", ago)});
         tiles.add(new Object[]{"🗓 월별", Store.all, (Runnable) () -> startActivity(new Intent(this, AlbumsActivity.class).putExtra("kind", "month"))});
         List<Photo> withLoc = new ArrayList<>();
         if (placeCover != null) withLoc.add(placeCover);

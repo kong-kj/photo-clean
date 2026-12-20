@@ -75,6 +75,10 @@ public class PersonActivity extends Activity {
         btns2.addView(album, lp4);
         root.addView(btns2);
         send.setOnClickListener(v -> Share.send(this, chosen(), person.label()));
+        TextView grow = ui.secondary(root, "📈  성장 기록 · 지난 해 오늘 · 콜라주");
+        grow.setTextSize(14.5f);
+        ((LinearLayout.LayoutParams) grow.getLayoutParams()).setMargins(0, 0, 0, ui.dp(10));
+        grow.setOnClickListener(v -> startActivity(new Intent(this, GrowthActivity.class).putExtra("id", id)));
         album.setOnClickListener(v -> toGallery());
         rename.setOnClickListener(v -> askName());
         merge.setOnClickListener(v -> askMerge());
