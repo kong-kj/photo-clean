@@ -55,7 +55,7 @@ public class PersonActivity extends Activity {
 
         LinearLayout btns = new LinearLayout(this);
         TextView rename = ui.pill("✏️ 이름 붙이기", false);
-        TextView merge = ui.pill("🔗 같은 사람 합치기", false);
+        TextView merge = ui.pill("🔗 합치기", false);
         rename.setTextSize(14.5f);
         merge.setTextSize(14.5f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
