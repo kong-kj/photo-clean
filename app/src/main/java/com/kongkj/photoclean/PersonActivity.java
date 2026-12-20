@@ -29,7 +29,7 @@ public class PersonActivity extends Activity {
     List<Photo> photos = new ArrayList<>();
     final Set<Long> sel = new HashSet<>();
     BaseAdapter adapter;
-    TextView name, sub, notBtn, trashBtn;
+    TextView name, sub, notBtn, trashBtn, allBtn;
     FaceView face;
 
     @Override protected void onCreate(Bundle b) {
@@ -93,6 +93,16 @@ public class PersonActivity extends Activity {
         root.addView(gv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout bottom = new LinearLayout(this);
+        allBtn = ui.pill("전체 선택", false);
+        allBtn.setTextSize(14);
+        LinearLayout.LayoutParams b0 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        b0.setMargins(0, ui.dp(6), ui.dp(8), 0);
+        bottom.addView(allBtn, b0);
+        allBtn.setOnClickListener(v -> {
+            if (sel.size() >= photos.size()) sel.clear();
+            else for (Photo p : photos) sel.add(p.id);
+            refresh();
+        });
         notBtn = ui.pill("", true);
         trashBtn = ui.pill("🗑 휴지통", false);
         LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.7f);
@@ -116,12 +126,13 @@ public class PersonActivity extends Activity {
         name.setTextColor(person.name.isEmpty() ? Ui.SUB : Ui.TEXT);
         sub.setText(photos.size() + "장 · 누르면 크게 보기, 길게 누르면 고르기" + (sel.isEmpty() ? "" : "\n고른 " + sel.size() + "장만 보내거나 갤러리 앨범에 넣을 수 있어요"));
         face.show(person.cover());
+        allBtn.setText(!photos.isEmpty() && sel.size() >= photos.size() ? "선택 해제" : "전체 선택");
         if (sel.isEmpty()) {
             notBtn.setText("길게 눌러 고르기");
             ui.styleButton(notBtn, true, false);
             trashBtn.setVisibility(View.GONE);
         } else {
-            notBtn.setText(sel.size() + "장은 이 사람 아님");
+            notBtn.setText(sel.size() + "장 이 사람 아님");
             ui.styleButton(notBtn, true, true);
             trashBtn.setVisibility(View.VISIBLE);
         }

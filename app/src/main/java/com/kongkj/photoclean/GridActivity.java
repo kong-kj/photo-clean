@@ -124,6 +124,9 @@ public class GridActivity extends Activity {
             send.setTextSize(14.5f);
             send.setOnClickListener(v -> Share.send(this, shown, ""));
         }
+        TextView pickAll = ui.secondary(head, "☑  전체 선택해서 지우기");
+        pickAll.setTextSize(14.5f);
+        pickAll.setOnClickListener(v -> { for (Photo p : shown) sel.add(p.id); updateSel(); });
         TextView album = ui.secondary(head, "🖼  갤러리에도 앨범 만들기");
         album.setTextSize(14.5f);
         album.setOnClickListener(v -> {
@@ -152,6 +155,12 @@ public class GridActivity extends Activity {
         selBar = new LinearLayout(this);
         selBar.setPadding(0, ui.dp(8), 0, 0);
         TextView cancel = ui.pill("선택 해제", false);
+        TextView allSel = ui.pill("전체 선택", false);
+        allSel.setTextSize(14);
+        LinearLayout.LayoutParams l0 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        l0.setMargins(0, 0, ui.dp(8), 0);
+        selBar.addView(allSel, l0);
+        allSel.setOnClickListener(v -> { for (Photo p : shown) sel.add(p.id); updateSel(); });
         delBtn = ui.pill("🗑 휴지통으로", true);
         LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         l1.setMargins(0, 0, ui.dp(8), 0);
@@ -159,6 +168,7 @@ public class GridActivity extends Activity {
         selBar.addView(delBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f));
         selBar.setVisibility(View.GONE);
         root.addView(selBar);
+        cancel.setTextSize(14);
         cancel.setOnClickListener(v -> { sel.clear(); updateSel(); });
         delBtn.setOnClickListener(v -> {
             List<Photo> l = new ArrayList<>();
@@ -203,7 +213,7 @@ public class GridActivity extends Activity {
         selBar.setVisibility(sel.isEmpty() ? View.GONE : View.VISIBLE);
         long b = 0;
         for (Photo p : shown) if (sel.contains(p.id)) b += p.size;
-        delBtn.setText("🗑 " + sel.size() + "장 휴지통으로 · " + Store.size(b));
+        delBtn.setText("🗑 " + sel.size() + "장 · " + Store.size(b));
         adapter.notifyDataSetChanged();
     }
 
