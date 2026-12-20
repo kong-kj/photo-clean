@@ -35,6 +35,8 @@ public class MainActivity extends Activity {
     LinearLayout results, albumsCol;
     ListView photosList;
     FrameLayout photosTab;
+    LinearLayout suggest, quick;
+    long lastSuggest;
     ScrollView albumsView, cleanView;
     final TextView[] tabs = new TextView[3];
     int tab;
@@ -77,6 +79,23 @@ public class MainActivity extends Activity {
         photosList.setSelector(new android.graphics.drawable.ColorDrawable(0));
         photosList.setFastScrollEnabled(true);
         rowAdapter = new RowAdapter();
+        // 갤러리 맨 위: 사진싹만의 기능으로 이끄는 추천 카드 (옆으로 넘김)
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        suggest = new LinearLayout(this);
+        suggest.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(2));
+        hs.addView(suggest);
+        // 자주 쓰는 기능 바로가기 (많이 쓴 순서)
+        android.widget.HorizontalScrollView qs = new android.widget.HorizontalScrollView(this);
+        qs.setHorizontalScrollBarEnabled(false);
+        quick = new LinearLayout(this);
+        quick.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(2));
+        qs.addView(quick);
+        LinearLayout headBox = ui.column();
+        headBox.addView(qs);
+        headBox.addView(hs);
+        photosList.addHeaderView(headBox, null, false);
+        buildQuick();
         photosList.setAdapter(rowAdapter);
         photosTab = new FrameLayout(this); // 목록과 '빈 화면'을 한 통에 넣고 통째로 숨김 (목록이 다른 탭 뒤로 비치는 문제)
         content.addView(photosTab);
@@ -153,6 +172,8 @@ public class MainActivity extends Activity {
         selectTab(0);
 
         if (canRead()) loadGalleryQuick();
+        String goKey = getIntent().getStringExtra("go");
+        if (goKey != null) photosList.post(() -> go(goKey));
         if (Build.VERSION.SDK_INT >= 33 && canRead() && !granted(Manifest.permission.READ_MEDIA_VIDEO)
                 && !getSharedPreferences("set", MODE_PRIVATE).getBoolean("askedVideo", false)) {
             getSharedPreferences("set", MODE_PRIVATE).edit().putBoolean("askedVideo", true).apply();
@@ -321,7 +342,8 @@ public class MainActivity extends Activity {
             scanBtn.setText(Store.ready() ? "다시 검사" : "사진 검사 시작");
         }
         if (!Store.ready()) return;
-        if (shownAll != Store.all) { shownAll = Store.all; setGallery(Store.all); }
+        if (shownAll != Store.all) { shownAll = Store.all; setGallery(Store.all); lastSuggest = 0; }
+        if (tab == 0 && System.currentTimeMillis() - lastSuggest > 8000) { lastSuggest = System.currentTimeMillis(); buildSuggestions(); }
         long now = System.currentTimeMillis();
         if (ph != ScanService.ML || now - lastShow > 5000 || (tab == 1 && albumsCol.getChildCount() == 0)) {
             lastShow = now;
@@ -383,6 +405,190 @@ public class MainActivity extends Activity {
     void runScan() {
         ScanService.start(this);
         update();
+    }
+
+    /** 갤러리 위 추천 카드: 지금 사진에서 찾은 것만 보여줌 */
+    void buildSuggestions() {
+        suggest.removeAllViews();
+        if (!Store.ready()) return;
+        // 지난 해 오늘
+        List<Photo> ago = new ArrayList<>();
+        Calendar now = Calendar.getInstance();
+        for (Photo p : Store.all) {
+            if (p.isScreenshot() || p.isMessenger()) continue;
+            Calendar c = Calendar.getInstance();
+            c.setTimeInMillis(p.date);
+            if (c.get(Calendar.YEAR) >= now.get(Calendar.YEAR)) continue;
+            int d = Math.abs(c.get(Calendar.DAY_OF_YEAR) - now.get(Calendar.DAY_OF_YEAR));
+            if (d <= 3 || d >= 362) ago.add(p);
+        }
+        if (!ago.isEmpty()) card("📅 지난 해 오늘", ago.size() + "장의 추억", ago.get(0),
+                () -> AlbumsActivity.open(this, "지난 해 오늘", ago));
+        if (!Store.sensitive.isEmpty()) card("🔒 개인정보가 보여요", "신분증·카드번호 등 " + Store.sensitive.size() + "장",
+                Store.sensitive.get(0), () -> openReview(Store.SENSITIVE));
+        int closed = 0;
+        Photo closedCover = null;
+        for (List<Photo> g : Store.similar) for (Photo p : g) if (p.eyesClosed()) { closed++; if (closedCover == null) closedCover = p; }
+        if (closed > 0) card("😑 눈 감은 사진 " + closed + "장", "베스트컷만 남기기", closedCover, () -> openReview(Store.SIMILAR));
+        else if (!Store.similar.isEmpty()) card("✨ 베스트컷 고르기", "비슷한 사진 " + Store.similar.size() + "묶음",
+                Store.similar.get(0).get(0), () -> openReview(Store.SIMILAR));
+        if (!Store.schedules.isEmpty()) card("📅 사진 속 일정 " + Store.schedules.size() + "개", "캘린더에 넣기",
+                Store.schedules.get(0), () -> AlbumsActivity.open(this, "일정이 담긴 사진", Store.schedules));
+        List<Events.Event> evs = Events.build(Store.all);
+        if (!evs.isEmpty()) {
+            Events.Event e = evs.get(0);
+            card((e.trip ? "✈️ " : "👥 ") + EventsActivity.title(e), "사람별로 사진 보내기", e.photos.get(0), () -> {
+                EventsActivity.current = e;
+                startActivity(new Intent(this, EventActivity.class));
+            });
+        }
+        long week = System.currentTimeMillis() - 7L * 86400_000L;
+        int oldMemo = 0;
+        for (Photo p : Store.memo) if (p.date < week) oldMemo++;
+        if (oldMemo > 0) card("📝 지난 메모 사진 " + oldMemo + "장", "주차·송장·와이파이 정리", Store.memo.get(0), () -> openReview(Store.MEMO));
+        long vb = Store.bytes(Store.vBig);
+        if (vb > 0) card("🎬 큰 동영상 " + Store.size(vb), Store.vBig.size() + "개 정리하기", Store.vBig.get(0), () -> openReview(Store.VBIG));
+        if (!Store.docs.isEmpty()) card("📄 문서 " + Store.docs.size() + "장", "글자로 찾기·영수증 내보내기", Store.docs.get(0),
+                () -> startActivity(new Intent(this, GridActivity.class).putExtra("kind", "docs")));
+        if (!People.list.isEmpty()) {
+            People.Person p = People.list.get(0);
+            card("📈 " + p.label() + " 성장 기록", "연도별·콜라주", p.cover().photo,
+                    () -> startActivity(new Intent(this, GrowthActivity.class).putExtra("id", p.id)));
+        }
+        if (ScanService.phase == ScanService.ML) card("🔍 분석 중", ScanService.done + " / " + ScanService.total + "장", null, () -> selectTab(2));
+    }
+
+    // ---- 바로가기 ----
+    static final String[][] FEATURES = {
+            {"people", "👤", "인물"}, {"docs", "📄", "문서"}, {"events", "🎉", "모임·여행"}, {"together", "👥", "같이 찍은"},
+            {"map", "🗺", "지도"}, {"clean", "🧹", "정리"}, {"privacy", "🔒", "개인정보"}, {"schedule", "📅", "일정"},
+            {"video", "🎬", "동영상"}, {"ago", "🕰", "지난 해 오늘"}};
+
+    int uses(String k) { return getSharedPreferences("use", MODE_PRIVATE).getInt(k, 0); }
+
+    /** 기능 열기 (쓴 횟수를 세서 바로가기 순서에 반영) */
+    void go(String k) {
+        getSharedPreferences("use", MODE_PRIVATE).edit().putInt(k, uses(k) + 1).apply();
+        if (!Store.ready() && !k.equals("clean")) {
+            android.widget.Toast.makeText(this, "사진 검사가 끝나면 쓸 수 있어요", android.widget.Toast.LENGTH_SHORT).show();
+            selectTab(2);
+            return;
+        }
+        switch (k) {
+            case "people": startActivity(new Intent(this, PeopleActivity.class)); break;
+            case "docs": startActivity(new Intent(this, GridActivity.class).putExtra("kind", "docs")); break;
+            case "events": startActivity(new Intent(this, EventsActivity.class)); break;
+            case "together": startActivity(new Intent(this, PeopleActivity.class).putExtra("pick", true)); break;
+            case "map": startActivity(new Intent(this, MapActivity.class)); break;
+            case "clean": selectTab(2); break;
+            case "privacy": openReview(Store.SENSITIVE); break;
+            case "schedule": AlbumsActivity.open(this, "일정이 담긴 사진", Store.schedules); break;
+            case "video": openReview(Store.VBIG); break;
+            case "ago": {
+                List<Photo> ago = new ArrayList<>();
+                Calendar now = Calendar.getInstance();
+                for (Photo p : Store.all) {
+                    Calendar c = Calendar.getInstance();
+                    c.setTimeInMillis(p.date);
+                    if (c.get(Calendar.YEAR) >= now.get(Calendar.YEAR)) continue;
+                    int d = Math.abs(c.get(Calendar.DAY_OF_YEAR) - now.get(Calendar.DAY_OF_YEAR));
+                    if (d <= 3 || d >= 362) ago.add(p);
+                }
+                AlbumsActivity.open(this, "지난 해 오늘", ago);
+                break;
+            }
+        }
+        buildQuick();
+    }
+
+    List<String[]> ordered() {
+        List<String[]> l = new ArrayList<>(java.util.Arrays.asList(FEATURES));
+        l.sort((a, b) -> uses(b[0]) - uses(a[0])); // 같은 횟수면 원래 순서 유지
+        return l;
+    }
+
+    void buildQuick() {
+        quick.removeAllViews();
+        for (String[] f : ordered()) {
+            LinearLayout cell = ui.column();
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setPadding(ui.dp(4), 0, ui.dp(4), 0);
+            TextView ic = new TextView(this);
+            ic.setText(f[1]);
+            ic.setTextSize(22);
+            ic.setGravity(Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            g.setColor(0xFF1E212A);
+            g.setStroke(ui.dp(1), Ui.CARD_STROKE);
+            ic.setBackground(g);
+            cell.addView(ic, new LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)));
+            TextView lb = ui.text(cell, f[2], 11.5f, Ui.SUB);
+            lb.setGravity(Gravity.CENTER);
+            lb.setSingleLine(true);
+            lb.setPadding(0, ui.dp(3), 0, 0);
+            cell.setOnClickListener(v -> go(f[0]));
+            quick.addView(cell, new LinearLayout.LayoutParams(ui.dp(66), ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        updateAppShortcuts();
+    }
+
+    /** 앱 아이콘을 길게 눌렀을 때 나오는 바로가기 (많이 쓴 4개) */
+    void updateAppShortcuts() {
+        try {
+            android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
+            if (sm == null) return;
+            List<android.content.pm.ShortcutInfo> list = new ArrayList<>();
+            int n = 0;
+            for (String[] f : ordered()) {
+                if (n++ >= 4) break;
+                Intent i = new Intent(Intent.ACTION_VIEW, null, this, MainActivity.class).putExtra("go", f[0])
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                list.add(new android.content.pm.ShortcutInfo.Builder(this, f[0])
+                        .setShortLabel(f[2])
+                        .setIcon(android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher))
+                        .setIntent(i).build());
+            }
+            sm.setDynamicShortcuts(list);
+        } catch (Exception ignored) { }
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String k = i.getStringExtra("go");
+        if (k != null) go(k);
+    }
+
+    void openReview(String kind) { startActivity(new Intent(this, ReviewActivity.class).putExtra("kind", kind)); }
+
+    void card(String title, String sub, Photo cover, Runnable go) {
+        LinearLayout c = new LinearLayout(this);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setBackground(ui.cardBg());
+        c.setPadding(ui.dp(8), ui.dp(8), ui.dp(14), ui.dp(8));
+        if (cover != null) {
+            ThumbView t = new ThumbView(this);
+            t.showCheck = false;
+            t.setClickable(false);
+            t.show(cover);
+            t.setClipToOutline(true);
+            android.graphics.drawable.GradientDrawable r = new android.graphics.drawable.GradientDrawable();
+            r.setCornerRadius(ui.dp(12));
+            t.setBackground(r);
+            c.addView(t, new LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)));
+        }
+        LinearLayout col = ui.column();
+        col.setPadding(ui.dp(10), 0, 0, 0);
+        TextView a = ui.text(col, title, 14, Ui.TEXT);
+        a.setTypeface(Typeface.DEFAULT_BOLD);
+        a.setSingleLine(true);
+        TextView b = ui.text(col, sub + " ›", 12.5f, Ui.ACC_L);
+        b.setSingleLine(true);
+        c.addView(col);
+        c.setOnClickListener(v -> go.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, ui.dp(8), 0);
+        suggest.addView(c, lp);
     }
 
     void buildAlbums() {
