@@ -153,6 +153,11 @@ public class MainActivity extends Activity {
         selectTab(0);
 
         if (canRead()) loadGalleryQuick();
+        if (Build.VERSION.SDK_INT >= 33 && canRead() && !granted(Manifest.permission.READ_MEDIA_VIDEO)
+                && !getSharedPreferences("set", MODE_PRIVATE).getBoolean("askedVideo", false)) {
+            getSharedPreferences("set", MODE_PRIVATE).edit().putBoolean("askedVideo", true).apply();
+            requestPermissions(new String[]{Manifest.permission.READ_MEDIA_VIDEO}, 2); // 동영상 정리용 (한 번만 물음)
+        }
         // 전에 검사한 적 있으면 열 때 바로 (새 사진만) 검사
         boolean before = new java.io.File(getFilesDir(), "scan.bin").exists();
         if ((before || getIntent().getBooleanExtra("autoscan", false)) && canRead() && !Store.ready()) runScan();
@@ -327,7 +332,7 @@ public class MainActivity extends Activity {
 
     String[] perms() {
         List<String> p = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= 33) p.add(Manifest.permission.READ_MEDIA_IMAGES);
+        if (Build.VERSION.SDK_INT >= 33) { p.add(Manifest.permission.READ_MEDIA_IMAGES); p.add(Manifest.permission.READ_MEDIA_VIDEO); }
         else p.add(Manifest.permission.READ_EXTERNAL_STORAGE);
         if (Build.VERSION.SDK_INT >= 34) p.add(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
         p.add(Manifest.permission.ACCESS_MEDIA_LOCATION);
@@ -445,6 +450,7 @@ public class MainActivity extends Activity {
             if (d <= 3 || d >= 362) ago.add(p);
         }
         if (!ago.isEmpty()) tiles.add(0, new Object[]{"📅 지난 해 오늘", ago, (Runnable) () -> AlbumsActivity.open(this, "지난 해 오늘", ago)});
+        if (!Store.schedules.isEmpty()) tiles.add(new Object[]{"📅 일정이 담긴 사진", Store.schedules, (Runnable) () -> AlbumsActivity.open(this, "일정이 담긴 사진", Store.schedules)});
         tiles.add(new Object[]{"🗓 월별", Store.all, (Runnable) () -> startActivity(new Intent(this, AlbumsActivity.class).putExtra("kind", "month"))});
         List<Photo> withLoc = new ArrayList<>();
         if (placeCover != null) withLoc.add(placeCover);
@@ -482,7 +488,8 @@ public class MainActivity extends Activity {
     void showResults() {
         results.removeAllViews();
         int n = Store.all.size();
-        long cleanable = Store.extraBytes(Store.dup) + Store.extraBytes(Store.similar)
+        long cleanable = Store.bytes(Store.vBig) / 2 + Store.bytes(Store.vShort) + Store.extraBytes(Store.vDup)
+                + Store.extraBytes(Store.dup) + Store.extraBytes(Store.similar)
                 + Store.bytes(Store.blurry) + Store.bytes(Store.dark) + Store.bytes(Store.shots);
         String s = "사진 " + n + "장을 살펴봤어요. 정리하면 최대 " + Store.size(cleanable) + "를 비울 수 있어요.";
         if (partial()) s += "\n※ 일부 사진만 허용하셨어요. 전체를 보려면 설정에서 '모두 허용'으로 바꿔 주세요.";
@@ -493,6 +500,10 @@ public class MainActivity extends Activity {
         }
         status.setText(s);
         if (partial()) permBtn.setVisibility(View.VISIBLE);
+
+        LinearLayout pv = ui.card(results, "🔒 개인정보");
+        listRow(pv, "개인정보가 보이는 사진", "주민등록번호·카드번호·계좌번호·신분증이 찍힌 사진", Store.sensitive, Store.SENSITIVE);
+        ui.body(pv, "사진을 보낼 때 '안전하게 보내기'를 고르면 위치 정보를 지우고 번호를 가려서 보내요.");
 
         LinearLayout c = ui.card(results, "지워도 되는 사진");
         groupRow(c, "똑같은 사진", "날짜·폴더가 달라도 같은 사진 (카톡 저장본 등)", Store.dup, Store.DUP);
@@ -506,6 +517,21 @@ public class MainActivity extends Activity {
         listRow(c, "스크린샷", "화면 캡처", Store.shots, Store.SHOTS);
         ui.divider(c);
         listRow(c, "메신저·다운로드 사진", "카톡·텔레그램 등에서 받은 사진", Store.messenger, Store.MESSENGER);
+        ui.divider(c);
+        listRow(c, "메모용 사진", "주차 위치·택배 송장·와이파이 — 일주일 지나면 정리", Store.memo, Store.MEMO);
+
+        LinearLayout vc = ui.card(results, "🎬 동영상");
+        if (Store.videos.isEmpty()) {
+            ui.body(vc, Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.READ_MEDIA_VIDEO)
+                    ? "동영상 접근을 허용하면 큰 동영상·짧은 동영상·똑같은 동영상을 찾아 드려요."
+                    : "동영상이 없어요.");
+        } else {
+            listRow(vc, "큰 동영상", "100MB 넘는 동영상 (용량 큰 순)", Store.vBig, Store.VBIG);
+            ui.divider(vc);
+            listRow(vc, "짧은 동영상", "3초도 안 되는, 실수로 찍힌 동영상", Store.vShort, Store.VSHORT);
+            ui.divider(vc);
+            groupRow(vc, "똑같은 동영상", "크기·길이가 똑같은 동영상", Store.vDup, Store.VDUP);
+        }
 
 
     }
@@ -516,7 +542,7 @@ public class MainActivity extends Activity {
     }
 
     void listRow(LinearLayout c, String t, String sub, List<Photo> l, String kind) {
-        String right = l.isEmpty() ? "없음" : l.size() + "장 · " + Store.size(Store.bytes(l));
+        String right = l.isEmpty() ? "없음" : l.size() + (kind.startsWith("v") ? "개 · " : "장 · ") + Store.size(Store.bytes(l));
         ui.row(c, t, sub, right).setOnClickListener(v -> open(kind));
     }
 

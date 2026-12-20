@@ -14,6 +14,7 @@ import java.util.Set;
 
 /** 검사 결과를 종류별로 나눠 들고 있음 */
 public class Store {
+    public static final String SENSITIVE = "sensitive", MEMO = "memo", VBIG = "vbig", VSHORT = "vshort", VDUP = "vdup";
     public static final String DUP = "dup", SIMILAR = "similar", BLURRY = "blurry", DARK = "dark",
             SHOTS = "shots", MESSENGER = "messenger";
 
@@ -23,6 +24,9 @@ public class Store {
             shots = new ArrayList<>(), messenger = new ArrayList<>(), docs = new ArrayList<>();
     /** 그룹에서 남기길 추천하는 사진 */
     public static Set<Long> keep = new HashSet<>();
+    public static List<Photo> sensitive = new ArrayList<>(), memo = new ArrayList<>(), schedules = new ArrayList<>();
+    public static List<Photo> videos = new ArrayList<>(), vBig = new ArrayList<>(), vShort = new ArrayList<>();
+    public static List<List<Photo>> vDup = new ArrayList<>();
     /** 다른 화면에 넘길 사진 목록 */
     public static List<Photo> temp = new ArrayList<>();
 
@@ -63,6 +67,15 @@ public class Store {
             else if (p.sharp < blurTh) blurry.add(p);
         }
         docs = d;
+        List<Photo> sen = new ArrayList<>(), mem = new ArrayList<>(), sch = new ArrayList<>();
+        for (Photo p : all) {
+            if (!p.ml) continue;
+            if (Docs.sensitive(p) != null) sen.add(p);
+            if (Docs.memo(p) != null) mem.add(p);
+            if (Docs.schedule(p) != null) sch.add(p);
+        }
+        sensitive = sen; memo = mem; schedules = sch;
+        videoGroups();
         groups();
     }
 
@@ -134,6 +147,7 @@ public class Store {
         keep = new HashSet<>();
         for (List<Photo> g : dup) keep.add(best(g).id);
         for (List<Photo> g : similar) keep.add(best(g).id);
+        for (List<Photo> g : vDup) keep.add(g.get(0).id); // 똑같은 동영상은 가장 먼저 찍힌 것을 남김
     }
 
     static boolean sameRatio(Photo a, Photo b) {
@@ -159,16 +173,42 @@ public class Store {
         return out;
     }
 
-    /** 남길 사진: 해상도 높은 것 → 선명한 것 → 용량 큰 것 */
+    /** 남길 사진(베스트컷): 모두 눈 뜬 사진 → 웃는 사진 → 선명한 사진 → 해상도 높은 사진 */
     public static Photo best(List<Photo> g) {
+        long maxArea = 1;
+        float maxSharp = 1;
+        for (Photo p : g) { maxArea = Math.max(maxArea, (long) p.width * p.height); maxSharp = Math.max(maxSharp, p.sharp); }
         Photo b = g.get(0);
+        double bs = -1e9;
         for (Photo p : g) {
-            long pa = (long) p.width * p.height, ba = (long) b.width * b.height;
-            if (pa > ba * 1.1) { b = p; continue; }
-            if (pa * 1.1 < ba) continue;
-            if (p.sharp > b.sharp * 1.05 || (Math.abs(p.sharp - b.sharp) <= b.sharp * 0.05 && p.size > b.size)) b = p;
+            double s = 0;
+            if (p.eyesOpen >= 0) s += p.eyesOpen < 0.3f ? -2.0 : p.eyesOpen * 1.5; // 눈 감은 사진은 크게 감점
+            if (p.smile >= 0) s += p.smile * 0.6;
+            s += 1.0 * p.sharp / maxSharp;
+            s += 0.6 * ((long) p.width * p.height) / (double) maxArea;
+            s += p.size * 1e-10;
+            if (s > bs) { bs = s; b = p; }
         }
         return b;
+    }
+
+    /** 동영상: 큰 것(100MB 넘게), 실수로 찍은 짧은 것(3초 미만), 똑같은 것(크기·길이 같음) */
+    static void videoGroups() {
+        List<Photo> big = new ArrayList<>(), sh = new ArrayList<>();
+        Map<String, List<Photo>> same = new HashMap<>();
+        for (Photo v : videos) {
+            if (v.size >= 100L << 20) big.add(v);
+            if (v.duration > 0 && v.duration < 3000) sh.add(v);
+            same.computeIfAbsent(v.size + "/" + (v.duration / 500), k -> new ArrayList<>()).add(v);
+        }
+        big.sort((a, b) -> Long.compare(b.size, a.size));
+        List<List<Photo>> dupL = new ArrayList<>();
+        for (List<Photo> l : same.values()) if (l.size() >= 2 && l.get(0).size > 0) {
+            l.sort((a, b) -> Long.compare(a.date, b.date));
+            dupL.add(l);
+        }
+        dupL.sort((a, b) -> Long.compare(b.get(0).size, a.get(0).size));
+        vBig = big; vShort = sh; vDup = dupL;
     }
 
     public static void remove(Collection<Long> ids) {
@@ -177,6 +217,9 @@ public class Store {
         List<Photo> keepList = new ArrayList<>();
         for (Photo p : all) if (!s.contains(p.id)) keepList.add(p);
         all = keepList;
+        List<Photo> vk = new ArrayList<>();
+        for (Photo v : videos) if (!s.contains(v.id)) vk.add(v);
+        videos = vk;
         rebuild();
     }
 

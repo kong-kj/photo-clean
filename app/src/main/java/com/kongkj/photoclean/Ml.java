@@ -55,6 +55,7 @@ public class Ml {
                 .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
                 .setMinFaceSize(0.06f)
                 .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+                .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL) // 눈 뜸·웃음
                 .build());
         ocr = TextRecognition.getClient(new KoreanTextRecognizerOptions.Builder().build());
         // 모델을 앱 저장소에 한 번 복사해 두고 파일에서 읽음 (메모리 절약)
@@ -101,6 +102,7 @@ public class Ml {
             // 1) 얼굴
             List<Face> faces = Tasks.await(det.process(img));
             p.faceCount = faces.size();
+            attrs(p, faces);
             List<float[]> embs = new ArrayList<>(), boxes = new ArrayList<>();
             for (Face f : faces) {
                 Rect r = f.getBoundingBox();
@@ -179,6 +181,41 @@ public class Ml {
     }
 
     /** SFace: RGB 0~255, [1,3,112,112] → 128개 특징값 */
+    /** 눈 뜸·웃음: 얼굴 중 가장 눈을 덜 뜬 값, 웃음 평균 */
+    static void attrs(Photo p, List<Face> faces) {
+        float minEye = 2, smileSum = 0;
+        int n = 0;
+        for (Face f : faces) {
+            if (Math.max(f.getBoundingBox().width(), f.getBoundingBox().height()) < 40) continue;
+            Float l = f.getLeftEyeOpenProbability(), r = f.getRightEyeOpenProbability(), sm = f.getSmilingProbability();
+            if (l != null && r != null) minEye = Math.min(minEye, (l + r) / 2);
+            if (sm != null) { smileSum += sm; n++; }
+        }
+        p.eyesOpen = minEye > 1 ? -2 : minEye;
+        p.smile = n == 0 ? -2 : smileSum / n;
+    }
+
+    public static boolean needsFaceAttr(Photo p) { return p.ml && p.faceCount > 0 && p.eyesOpen == -1; }
+
+    /** 예전에 분석한 얼굴 사진에 눈 뜸·웃음만 더함 */
+    public static void faceAttr(ContentResolver cr, Photo p) {
+        Bitmap b = null;
+        try {
+            b = android.graphics.ImageDecoder.decodeBitmap(
+                    android.graphics.ImageDecoder.createSource(cr, p.uri()), (dec, info, src) -> {
+                        int iw = info.getSize().getWidth(), ih = info.getSize().getHeight();
+                        float sc = Math.min(1f, 1280f / Math.max(iw, ih));
+                        dec.setTargetSize(Math.max(1, Math.round(iw * sc)), Math.max(1, Math.round(ih * sc)));
+                        dec.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                    });
+            attrs(p, Tasks.await(det.process(InputImage.fromBitmap(b, 0))));
+        } catch (Throwable e) {
+            p.eyesOpen = -2; p.smile = -2;
+        } finally {
+            if (b != null) b.recycle();
+        }
+    }
+
     /** 예전 버전에서 400자에서 잘린 문서만 글자를 다시 읽음 (얼굴 분석은 그대로) */
     public static boolean needsReocr(Photo p) {
         return p.ml && p.text != null && (p.text.length() == OLD_TEXT_MAX || (p.textArea < 0 && p.textChars >= 30));
@@ -271,7 +308,7 @@ public class Ml {
     }
 
     // ---- 결과 저장 (다음 검사 때 다시 안 함) ----
-    static final int VER = 3; // 2: SFace 모델, 3: 글자 면적 추가
+    static final int VER = 4; // 2: SFace 모델, 3: 글자 면적, 4: 눈 뜸·웃음
 
     static File file(Context c) { return new File(c.getFilesDir(), "ml.bin"); }
 
@@ -283,7 +320,7 @@ public class Ml {
         if (!f.exists()) return;
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f), 1 << 16))) {
             int ver = in.readInt();
-            if (ver != VER && ver != 2) return;
+            if (ver < 2 || ver > VER) return;
             int n = in.readInt();
             for (int i = 0; i < n; i++) {
                 long id = in.readLong(), mod = in.readLong();
@@ -297,11 +334,13 @@ public class Ml {
                 }
                 int tc = in.readInt(), tl = in.readInt();
                 float ta = ver >= 3 ? in.readFloat() : -1;
+                float eo = ver >= 4 ? in.readFloat() : -1, sm = ver >= 4 ? in.readFloat() : -1;
                 String text = in.readUTF();
                 Photo p = m.get(id);
                 if (p == null || p.modified != mod) continue;
                 p.ml = true; p.faceCount = fc; p.embs = embs; p.boxes = boxes;
                 p.textChars = tc; p.textLines = tl; p.text = text; p.textArea = ta;
+                p.eyesOpen = eo; p.smile = sm;
             }
         } catch (Exception ignored) { }
     }
@@ -322,6 +361,7 @@ public class Ml {
                 }
                 out.writeInt(p.textChars); out.writeInt(p.textLines);
                 out.writeFloat(p.textArea);
+                out.writeFloat(p.eyesOpen); out.writeFloat(p.smile);
                 out.writeUTF(p.text == null ? "" : p.text);
             }
         } catch (Exception e) {

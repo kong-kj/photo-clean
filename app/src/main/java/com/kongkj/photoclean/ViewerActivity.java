@@ -162,6 +162,22 @@ public class ViewerActivity extends Activity {
                 s += "\n📄 " + (tx.length() > 120 ? tx.substring(0, 120) + "…" : tx);
             }
         }
+        String sen = Docs.sensitive(ph);
+        if (sen != null) {
+            s += "\n🔒 " + sen + "이(가) 보이는 사진이에요";
+            action("🔒 번호 가려서 보내기", () -> {
+                List<Photo> one = new ArrayList<>();
+                one.add(ph);
+                Share.start(this, one, "", true);
+            });
+        }
+        Docs.Sched sc = Docs.schedule(ph);
+        if (sc != null) {
+            s += "\n📅 " + DateFormat.format(sc.hasTime ? "yyyy년 M월 d일 a h:mm" : "yyyy년 M월 d일", sc.when)
+                    + (sc.place.isEmpty() ? "" : " · " + sc.place);
+            action("📅 일정 캘린더에 등록", () -> addSchedule(ph, sc));
+        }
+        if (ph.eyesClosed()) s += "\n😑 눈 감은 사람이 있어요";
         if (ph.hasLocation()) action("📍 지도 앱에서 보기", () -> openMap(ph));
         info.setText(s);
         // 먼저 썸네일, 그다음 큰 그림
@@ -217,6 +233,17 @@ public class ViewerActivity extends Activity {
         try { startActivity(i); } catch (Exception e) { android.widget.Toast.makeText(this, "캘린더 앱을 열 수 없어요", android.widget.Toast.LENGTH_SHORT).show(); }
     }
 
+    void addSchedule(Photo ph, Docs.Sched sc) {
+        Intent i = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI);
+        i.putExtra(android.provider.CalendarContract.Events.TITLE, sc.title.isEmpty() ? "일정" : sc.title);
+        i.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, sc.when);
+        if (sc.hasTime) i.putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, sc.when + 3600_000L);
+        else i.putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, true);
+        if (!sc.place.isEmpty()) i.putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, sc.place);
+        i.putExtra(android.provider.CalendarContract.Events.DESCRIPTION, "사진싹에서 찾은 일정 (" + ph.name + ")");
+        try { startActivity(i); } catch (Exception e) { android.widget.Toast.makeText(this, "캘린더 앱을 열 수 없어요", android.widget.Toast.LENGTH_SHORT).show(); }
+    }
+
     void openMap(Photo ph) {
         Uri u = Uri.parse("geo:" + ph.lat + "," + ph.lon + "?q=" + ph.lat + "," + ph.lon);
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
@@ -224,6 +251,13 @@ public class ViewerActivity extends Activity {
     }
 
     void share() {
+        Photo ph = photos.get(pos);
+        List<Photo> one = new ArrayList<>();
+        one.add(ph);
+        Share.send(this, one, "");
+    }
+
+    void shareOld() {
         Photo ph = photos.get(pos);
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("image/*");

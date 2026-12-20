@@ -90,6 +90,7 @@ public class ScanService extends Service {
             // 1단계
             List<Photo> all = Scanner.scan(this, (d, t) -> progress("사진 살펴보는 중 " + d + " / " + t, d, t));
             Ml.load(this, all);
+            Store.videos = Videos.query(getContentResolver());
             Store.set(all);
             People.build(this, all);
             phase = ML;
@@ -99,7 +100,7 @@ public class ScanService extends Service {
             // 2단계
             Ml.init(this);
             List<Photo> todo = new ArrayList<>();
-            for (Photo p : all) if (!p.ml || Ml.needsReocr(p)) todo.add(p);
+            for (Photo p : all) if (!p.ml || Ml.needsReocr(p) || Ml.needsFaceAttr(p)) todo.add(p);
             final int t = all.size();
             final AtomicInteger d = new AtomicInteger(t - todo.size());
             progress("얼굴·문서 분석 중", d.get(), t);
@@ -107,8 +108,11 @@ public class ScanService extends Service {
             for (Photo p : todo) {
                 ex.execute(() -> {
                     if (stop) return;
-                    if (p.ml && Ml.needsReocr(p)) Ml.reocr(getContentResolver(), p);
-                    else Ml.analyze(getContentResolver(), p);
+                    if (!p.ml) Ml.analyze(getContentResolver(), p);
+                    else {
+                        if (Ml.needsReocr(p)) Ml.reocr(getContentResolver(), p);
+                        if (Ml.needsFaceAttr(p)) Ml.faceAttr(getContentResolver(), p);
+                    }
                     int n = d.incrementAndGet();
                     if (n % 300 == 0) { Ml.save(this, all); rebuildLater(all); }
                     progress("얼굴·문서 분석 중 " + n + " / " + t, n, t);

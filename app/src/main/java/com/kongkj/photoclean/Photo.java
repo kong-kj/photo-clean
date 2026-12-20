@@ -27,6 +27,11 @@ public class Photo {
     public float[][] boxes = new float[0][];  // 그 얼굴 위치 (0~1 비율: left, top, right, bottom)
     public int textChars, textLines;
     public float textArea = -1;   // 글자가 차지하는 면적 비율 (-1 = 아직 모름)
+    // 베스트컷: 얼굴 중 가장 눈을 덜 뜬 정도(0~1), 웃음 평균(0~1). -1 = 아직 모름, -2 = 얼굴 없음
+    public float eyesOpen = -1, smile = -1;
+    // 동영상
+    public boolean isVideo;
+    public long duration; // ms
     public String text = "";
 
     /** 문서: 글자가 사진을 꽉 채우고 사람이 (거의) 안 나온 사진. 간판·메뉴판이 찍힌 풍경 사진은 빼려고 글자 면적을 봄 */
@@ -42,9 +47,12 @@ public class Photo {
     }
 
     public Uri uri() {
-        return ContentUris.withAppendedId(
-                MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), id);
+        return ContentUris.withAppendedId(isVideo
+                ? MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+                : MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), id);
     }
+
+    public boolean eyesClosed() { return eyesOpen >= 0 && eyesOpen < 0.3f; }
 
     public boolean hasLocation() { return !Double.isNaN(lat) && !Double.isNaN(lon) && lat > -900; }
 

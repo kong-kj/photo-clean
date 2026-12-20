@@ -40,7 +40,7 @@ public class ReviewActivity extends Activity {
     BaseAdapter adapter;
     TextView sub, delBtn, allBtn, empty;
 
-    boolean isGroup() { return Store.DUP.equals(kind) || Store.SIMILAR.equals(kind); }
+    boolean isGroup() { return Store.DUP.equals(kind) || Store.SIMILAR.equals(kind) || Store.VDUP.equals(kind); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -106,6 +106,11 @@ public class ReviewActivity extends Activity {
             case Store.BLURRY: return "흐린 사진";
             case Store.DARK: return "어두운 사진";
             case Store.SHOTS: return "스크린샷";
+            case Store.SENSITIVE: return "개인정보가 보이는 사진";
+            case Store.MEMO: return "메모용 사진";
+            case Store.VBIG: return "큰 동영상";
+            case Store.VSHORT: return "짧은 동영상";
+            case Store.VDUP: return "똑같은 동영상";
             default: return "메신저·다운로드 사진";
         }
     }
@@ -117,6 +122,11 @@ public class ReviewActivity extends Activity {
             case Store.BLURRY: list = Store.blurry; break;
             case Store.DARK: list = Store.dark; break;
             case Store.SHOTS: list = Store.shots; break;
+            case Store.SENSITIVE: list = Store.sensitive; break;
+            case Store.MEMO: list = Store.memo; break;
+            case Store.VBIG: list = Store.vBig; break;
+            case Store.VSHORT: list = Store.vShort; break;
+            case Store.VDUP: groups = Store.vDup; break;
             default: list = Store.messenger; break;
         }
         Set<Long> exist = new HashSet<>();
@@ -126,7 +136,19 @@ public class ReviewActivity extends Activity {
             // 남김 추천을 뺀 나머지를 미리 골라 둠
             for (List<Photo> g : groups) for (Photo p : g) if (!Store.keep.contains(p.id)) sel.add(p.id);
         }
-        if (isGroup()) {
+        if (preselect && Store.MEMO.equals(kind)) { // 일주일 지난 메모용 사진은 미리 골라 둠
+            long week = System.currentTimeMillis() - 7L * 86400_000L;
+            for (Photo p : list) if (p.date < week) sel.add(p.id);
+        }
+        if (Store.SENSITIVE.equals(kind)) {
+            sub.setText(list.size() + "장. 주민등록번호·카드번호·계좌번호·신분증이 보이는 사진이에요. 필요 없는 건 지우고, 보낼 때는 '안전하게 보내기'로 번호를 가려 보내세요.");
+        } else if (Store.MEMO.equals(kind)) {
+            sub.setText(list.size() + "장. 주차 위치·택배 송장·와이파이처럼 잠깐 쓰려고 찍은 사진이에요. 일주일 지난 사진은 미리 골라 뒀어요.");
+        } else if (Store.VBIG.equals(kind) || Store.VSHORT.equals(kind)) {
+            sub.setText(list.size() + "개 · " + Store.size(Store.bytes(list)) + ". 누르면 재생, 오른쪽 위 동그라미를 누르면 고르기.");
+        } else if (Store.VDUP.equals(kind)) {
+            sub.setText(groups.size() + "묶음. 크기와 길이가 똑같은 동영상이에요. 가장 먼저 찍힌 것만 남기고 나머지를 골라 뒀어요.");
+        } else if (isGroup()) {
             sub.setText(groups.size() + "묶음, " + Store.count(groups) + "장. 묶음마다 제일 좋은 사진에 '남김 추천'을 붙이고 나머지를 골라 뒀어요. 사진을 누르면 선택/해제, 길게 누르면 크게 봐요.");
         } else {
             sub.setText(list.size() + "장 · " + Store.size(Store.bytes(list)) + ". 오른쪽 위 동그라미를 눌러 지울 사진을 골라 주세요. 사진을 누르면 크게 봐요.");
@@ -209,6 +231,7 @@ public class ReviewActivity extends Activity {
     void bind(ThumbView t, Photo p) {
         t.selected = sel.contains(p.id);
         t.keep = isGroup() && Store.keep.contains(p.id);
+        t.note = p.isVideo ? "▶ " + Videos.time(p.duration) : (p.eyesClosed() ? "눈 감음" : null);
         t.show(p);
         t.invalidate();
         t.setOnClickListener(v -> {
@@ -217,6 +240,11 @@ public class ReviewActivity extends Activity {
                 t.selected = sel.contains(p.id);
                 t.invalidate();
                 updateBottom();
+            } else if (p.isVideo) { // 동영상은 재생
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(p.uri(), "video/*");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try { startActivity(i); } catch (Exception e) { Toast.makeText(this, "재생할 앱이 없어요", Toast.LENGTH_SHORT).show(); }
             } else { // 사진을 누르면 크게 보기 (거기서도 고를 수 있음)
                 List<Photo> all = photos();
                 ViewerActivity.openPick(this, all, all.indexOf(p), sel);

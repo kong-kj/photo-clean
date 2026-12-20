@@ -41,6 +41,122 @@ public class Docs {
     static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}");
     static final Pattern HANGUL = Pattern.compile("[가-힣]");
 
+    // ---- 개인정보 ----
+    static final Pattern RRN = Pattern.compile("(?<!\\d)\\d{6}\\s?[-–]\\s?[1-4]\\d{6}(?!\\d)");
+    static final Pattern CARDNO = Pattern.compile("(?<!\\d)\\d{4}[- ]\\d{4}[- ]\\d{4}[- ]\\d{4}(?!\\d)");
+    static final Pattern ACCT = Pattern.compile("(?<!\\d)\\d{2,6}-\\d{2,6}-\\d{2,8}(?:-\\d{1,3})?(?!\\d)");
+    static final Pattern PASSNO = Pattern.compile("(?<![A-Z0-9])[MSRODG][0-9]{8}(?![0-9])");
+    static final Pattern LICENSE = Pattern.compile("(?<!\\d)\\d{2}-\\d{2}-\\d{6}-\\d{2}(?!\\d)");
+
+    /** 사진 글자에 개인정보가 보이면 그 종류, 없으면 null */
+    public static String sensitive(Photo p) {
+        if (!p.ml || p.text == null || p.text.isEmpty()) return null;
+        String t = p.text, low = t.toLowerCase(Locale.ROOT);
+        if (RRN.matcher(t).find()) return "주민등록번호";
+        if (low.contains("주민등록증")) return "신분증";
+        if (low.contains("운전면허") || LICENSE.matcher(t).find()) return "운전면허증";
+        if ((low.contains("passport") || low.contains("여권")) && PASSNO.matcher(t).find()) return "여권";
+        if (CARDNO.matcher(t).find()) return "카드번호";
+        if ((low.contains("계좌") || low.contains("예금주") || low.contains("입금") || low.contains("은행")) && ACCT.matcher(t).find()) return "계좌번호";
+        return null;
+    }
+
+    /** 이 한 줄이 가려야 할 번호인지 (안전하게 보내기용) */
+    public static boolean maskLine(String line) {
+        if (RRN.matcher(line).find() || CARDNO.matcher(line).find() || PASSNO.matcher(line).find()
+                || LICENSE.matcher(line).find() || ACCT.matcher(line).find()) return true;
+        return line.replaceAll("[^0-9]", "").length() >= 9; // 숫자가 길게 이어지면 가림
+    }
+
+    // ---- 메모용 임시 사진 ----
+    static final Pattern PARK = Pattern.compile("(?i)(b\\d|[a-z]-?\\d{1,3}|\\d+층|구역|기둥)");
+
+    public static String memo(Photo p) {
+        if (!p.ml || p.text == null || p.text.isEmpty()) return null;
+        String low = p.text.toLowerCase(Locale.ROOT);
+        if ((low.contains("주차") || low.contains("parking") || low.contains("p.") ) && PARK.matcher(p.text).find() && p.textChars < 120) return "주차";
+        if (low.contains("운송장") || low.contains("송장번호") || low.contains("택배") || low.contains("등기번호")) return "택배";
+        if (low.contains("wifi") || low.contains("wi-fi") || low.contains("와이파이") || low.contains("ssid")
+                || ((low.contains("password") || low.contains("비밀번호") || low.contains("pw")) && p.textChars < 120)) return "와이파이";
+        return null;
+    }
+
+    // ---- 일정 ----
+    public static class Sched { public long when; public boolean hasTime; public String title = "", place = ""; }
+    static final Pattern MD = Pattern.compile("(?<!\\d)(\\d{1,2})\\s?월\\s?(\\d{1,2})\\s?일");
+    static final Pattern TIME = Pattern.compile("(오전|오후|AM|PM|am|pm)?\\s?(\\d{1,2})\\s?(?:시|:)\\s?(\\d{2})?\\s?(?:분)?");
+    static final String[] SCHED_WORDS = {"일시", "일 시", "예식", "초대", "모시", "행사", "예약", "일정", "장소", "오시는",
+            "공연", "접수", "마감", "회의", "결혼", "돌잔치", "설명회", "입학", "졸업", "체험", "진료", "방문"};
+    static final Map<Long, Sched> SCHED = new HashMap<>();
+
+    public static synchronized Sched schedule(Photo p) {
+        if (SCHED.containsKey(p.id)) return SCHED.get(p.id);
+        Sched r = parseSchedule(p);
+        SCHED.put(p.id, r);
+        return r;
+    }
+
+    static Sched parseSchedule(Photo p) {
+        if (!p.ml || p.text == null || p.textChars < 15) return null;
+        String t = p.text;
+        int hits = 0;
+        for (String w : SCHED_WORDS) if (t.contains(w)) hits++;
+        if (hits == 0) return null;
+        if (RECEIPT.equals(parse(p).type)) return null;
+        long day = firstDate(t);
+        if (day == 0) {
+            Matcher m = MD.matcher(t);
+            if (m.find()) {
+                Calendar c = Calendar.getInstance();
+                int y = c.get(Calendar.YEAR);
+                Calendar taken = Calendar.getInstance();
+                taken.setTimeInMillis(p.date);
+                y = taken.get(Calendar.YEAR);
+                List<Long> l = new ArrayList<>();
+                add(l, y, m.group(1), m.group(2));
+                if (!l.isEmpty()) {
+                    day = l.get(0);
+                    if (day < p.date - 30L * 86400_000L) { l.clear(); add(l, y + 1, m.group(1), m.group(2)); if (!l.isEmpty()) day = l.get(0); }
+                }
+            }
+        }
+        if (day == 0) return null;
+        Sched s = new Sched();
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(day);
+        Matcher tm = TIME.matcher(t);
+        while (tm.find()) {
+            int h = Integer.parseInt(tm.group(2));
+            String ap = tm.group(1);
+            String all = tm.group();
+            if (!all.contains("시") && !all.contains(":")) continue;
+            if (h > 23) continue;
+            if (ap != null && (ap.equals("오후") || ap.equalsIgnoreCase("pm")) && h < 12) h += 12;
+            int mi = tm.group(3) == null ? 0 : Integer.parseInt(tm.group(3));
+            if (mi > 59) continue;
+            c.set(Calendar.HOUR_OF_DAY, h);
+            c.set(Calendar.MINUTE, mi);
+            s.hasTime = true;
+            break;
+        }
+        s.when = c.getTimeInMillis();
+        String[] lines = t.split("\\n");
+        for (int i = 0; i < lines.length; i++) {
+            String l = lines[i].trim();
+            if (l.startsWith("장소") || l.startsWith("위치") || l.contains("오시는 길")) {
+                String v = l.replaceFirst("^(장소|위치|오시는 길)\\s*[:：]?\\s*", "").trim();
+                if (v.length() < 2 && i + 1 < lines.length) v = lines[i + 1].trim();
+                s.place = cut(v);
+                break;
+            }
+        }
+        for (String l : lines) {
+            String v = l.trim();
+            if (v.length() >= 2 && HANGUL.matcher(v).find() && !DATE4.matcher(v).find() && !MD.matcher(v).find()) { s.title = cut(v); break; }
+        }
+        return s;
+    }
+
     public static synchronized Info info(Context c, Photo p) {
         Info i = CACHE.get(p.id);
         if (i != null) return i;
@@ -50,7 +166,7 @@ public class Docs {
         return i;
     }
 
-    public static synchronized void clearCache() { CACHE.clear(); }
+    public static synchronized void clearCache() { CACHE.clear(); SCHED.clear(); }
 
     static Info parse(Photo p) {
         Info i = new Info();

@@ -20,6 +20,8 @@ import java.util.concurrent.Executors;
 /** 정사각형 사진 칸: 선택 표시 + '남김 추천' 표시 */
 public class ThumbView extends ImageView {
     public boolean selected, keep, showCheck = true;
+    /** 오른쪽 아래 작은 글씨 (예: 눈 감음, 동영상 길이) */
+    public String note;
     public volatile long photoId = -1;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path check = new Path();
@@ -75,6 +77,17 @@ public class ThumbView extends ImageView {
             p.setStrokeWidth(2 * d);
             p.setColor(0xDDFFFFFF);
             c.drawCircle(cx, cy, r, p);
+        }
+        if (note != null) {
+            p.setStyle(Paint.Style.FILL);
+            p.setTextSize(11 * d);
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+            float tw = p.measureText(note);
+            RectF nb = new RectF(getWidth() - tw - 20 * d, getHeight() - 26 * d, getWidth() - 6 * d, getHeight() - 6 * d);
+            p.setColor(0xCC000000);
+            c.drawRoundRect(nb, 9 * d, 9 * d, p);
+            p.setColor(note.startsWith("▶") ? 0xFFFFFFFF : Ui.DANGER);
+            c.drawText(note, nb.left + 7 * d, nb.bottom - 6 * d, p);
         }
         if (keep) {
             p.setStyle(Paint.Style.FILL);
