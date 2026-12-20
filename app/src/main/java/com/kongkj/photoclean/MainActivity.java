@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     ProgressBar bar, topBar;
     LinearLayout results, albumsCol;
     ListView photosList;
+    FrameLayout photosTab;
     ScrollView albumsView, cleanView;
     final TextView[] tabs = new TextView[3];
     int tab;
@@ -77,7 +78,9 @@ public class MainActivity extends Activity {
         photosList.setFastScrollEnabled(true);
         rowAdapter = new RowAdapter();
         photosList.setAdapter(rowAdapter);
-        content.addView(photosList);
+        photosTab = new FrameLayout(this); // 목록과 '빈 화면'을 한 통에 넣고 통째로 숨김 (목록이 다른 탭 뒤로 비치는 문제)
+        content.addView(photosTab);
+        photosTab.addView(photosList);
         LinearLayout empty = ui.column();
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(ui.dp(30), 0, ui.dp(30), 0);
@@ -85,7 +88,7 @@ public class MainActivity extends Activity {
         emptyText.setGravity(Gravity.CENTER);
         emptyBtn = ui.primary(empty, "사진 보기 시작");
         emptyBtn.setOnClickListener(v -> startScan());
-        content.addView(empty);
+        photosTab.addView(empty);
         photosList.setEmptyView(empty);
 
         // ---- 앨범 탭 ----
@@ -157,8 +160,7 @@ public class MainActivity extends Activity {
 
     void selectTab(int k) {
         tab = k;
-        photosList.setVisibility(k == 0 ? View.VISIBLE : View.GONE);
-        if (k != 0 && photosList.getEmptyView() != null) photosList.getEmptyView().setVisibility(View.GONE);
+        photosTab.setVisibility(k == 0 ? View.VISIBLE : View.GONE);
         if (k == 0) rowAdapter.notifyDataSetChanged();
         albumsView.setVisibility(k == 1 ? View.VISIBLE : View.GONE);
         cleanView.setVisibility(k == 2 ? View.VISIBLE : View.GONE);
