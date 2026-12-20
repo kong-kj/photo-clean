@@ -89,14 +89,14 @@ show() {
   echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
 }
 show "첫 화면"
-adb shell input tap 160 625; sleep 4
+adb shell input tap 160 625; sleep 4; adb exec-out screencap -p > out/1-albums.png; show "앨범 탭"
 adb shell input swipe 160 560 160 200 600; sleep 2
-adb exec-out screencap -p > out/1-albums.png; show "앨범 탭"
-tap "🗺 지도"; sleep 4; adb exec-out screencap -p > out/2-map.png; show "지도"
+tap "📄 문서"; sleep 4; adb exec-out screencap -p > out/2-docs.png; show "문서"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap "🎉 모임·여행"; sleep 4; adb exec-out screencap -p > out/3-events.png; show "모임"
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input swipe 160 200 160 600 600; sleep 2
-tap "이름 없음"; sleep 3; adb exec-out screencap -p > out/3-person.png; show "사람"
-tap "📈  성장 기록 · 지난 해 오늘 · 콜라주"; sleep 4; adb exec-out screencap -p > out/4-growth.png; show "성장"
-tap "콜라주 만들기"; sleep 8; adb exec-out screencap -p > out/5-collage.png; show "콜라주"
+tap "이름 없음"; sleep 3; adb exec-out screencap -p > out/4-person.png; show "사람"
+adb logcat -d | grep -iE "photoclean" | grep -iE "skip face|faces=" | head -20
 adb logcat -d | grep -E "FATAL EXCEPTION" -A 30 && exit 1
 exit 0
