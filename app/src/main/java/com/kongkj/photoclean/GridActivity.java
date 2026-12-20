@@ -31,6 +31,7 @@ public class GridActivity extends Activity {
     String query = "";
     String folderName = "같이 찍은 사진";
     String docType = "";
+    TextView receiptBtn;
     final List<TextView> chipViews = new ArrayList<>();
 
     @Override protected void onCreate(Bundle b) {
@@ -109,9 +110,10 @@ public class GridActivity extends Activity {
                 });
             }
             head.addView(chips);
-            TextView box = ui.secondary(head, "🧾  영수증 보관함 (상호·금액 정리, 경비 증빙)");
-            box.setTextSize(14);
-            box.setOnClickListener(v -> startActivity(new Intent(this, ExpenseActivity.class)));
+            receiptBtn = ui.secondary(head, "📊  경비 증빙 엑셀로 내보내기 (상호·금액 확인)");
+            receiptBtn.setTextSize(14);
+            receiptBtn.setVisibility(View.GONE);
+            receiptBtn.setOnClickListener(v -> startActivity(new Intent(this, ExpenseActivity.class)));
         }
 
         TextView album = ui.secondary(head, "🖼  갤러리에도 앨범 만들기");
@@ -142,6 +144,7 @@ public class GridActivity extends Activity {
     }
 
     void filter() {
+        if (receiptBtn != null) receiptBtn.setVisibility(Docs.RECEIPT.equals(docType) ? View.VISIBLE : View.GONE);
         List<Photo> src = base;
         if (!docType.isEmpty()) {
             src = new ArrayList<>();

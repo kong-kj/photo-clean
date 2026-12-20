@@ -120,7 +120,7 @@ public class ViewerActivity extends Activity {
             if (Docs.RECEIPT.equals(di.type)) {
                 s += "\n🧾 " + (di.shop.isEmpty() ? "상호 모름" : di.shop) + " · "
                         + (di.amount > 0 ? Docs.won(di.amount) : "금액 모름") + " · " + DateFormat.format("yyyy.M.d", di.date);
-                action("🧾 영수증 보관함", () -> startActivity(new Intent(this, ExpenseActivity.class)));
+                action("✏️ 상호·금액 고치기 / 내보내기", () -> startActivity(new Intent(this, ExpenseActivity.class)));
             } else if (Docs.CARD.equals(di.type)) {
                 s += "\n📇 " + di.phone + (di.email.isEmpty() ? "" : " · " + di.email);
                 action("📇 연락처에 저장", () -> saveContact(ph, di));

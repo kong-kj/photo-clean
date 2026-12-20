@@ -50,7 +50,7 @@ public class ExpenseActivity extends Activity {
         LinearLayout head = ui.column();
         head.setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8));
         root.addView(head);
-        ui.gradientTitle(head, "영수증 보관함", 26);
+        ui.gradientTitle(head, "영수증 내보내기", 26);
         sub = ui.body(head, "");
         android.widget.EditText search = new android.widget.EditText(this);
         search.setHint("🔍  상호·금액으로 찾기");
@@ -125,7 +125,7 @@ public class ExpenseActivity extends Activity {
                 if (c.get(Calendar.MONTH) == now.get(Calendar.MONTH)) month += i.amount;
             }
         }
-        sub.setText("영수증 " + receipts.size() + "장\n누르면 상호·금액 고치기, 길게 누르면 사진 보기.");
+        sub.setText("영수증 " + receipts.size() + "장 · 내보내기 전에 상호·금액이 맞는지 확인해 주세요.\n누르면 고치기, 길게 누르면 사진 보기.");
         adapter.notifyDataSetChanged();
     }
 
@@ -153,7 +153,7 @@ public class ExpenseActivity extends Activity {
                 .setNeutralButton("영수증 아님", (d, w) -> {
                     i.excluded = true;
                     Docs.save(this, p.id, i);
-                    Toast.makeText(this, "보관함에서 뺐어요", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "영수증에서 뺐어요", Toast.LENGTH_SHORT).show();
                     load();
                 })
                 .setNegativeButton("취소", null)
