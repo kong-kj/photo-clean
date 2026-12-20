@@ -4,41 +4,105 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.format.DateFormat;
+import android.text.format.DateUtils;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AbsListView;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
+/** 갤러리처럼: 아래 탭 [사진 | 앨범 | 정리] */
 public class MainActivity extends Activity {
     Ui ui;
-    TextView status, scanBtn, permBtn;
-    ProgressBar bar;
-    LinearLayout results;
+    TextView status, scanBtn, permBtn, topStatus, emptyText, emptyBtn;
+    ProgressBar bar, topBar;
+    LinearLayout results, albumsCol;
+    ListView photosList;
+    ScrollView albumsView, cleanView;
+    final TextView[] tabs = new TextView[3];
+    int tab;
     boolean scanning;
+
+    /** 사진 탭: 날짜 제목 줄 또는 사진 4장 줄 */
+    final List<Object> rows = new ArrayList<>();
+    List<Photo> gallery = new ArrayList<>();
+    static final int COLS = 4;
+    BaseAdapter rowAdapter;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Store.loadPrefs(this);
         ui = new Ui(this);
-        ScrollView sv = new ScrollView(this);
         LinearLayout root = ui.column();
-        root.setPadding(ui.dp(20), ui.dp(26), ui.dp(20), ui.dp(30));
-        sv.addView(root);
 
-        ui.gradientTitle(root, "사진싹", 34);
-        TextView intro = ui.body(root, "문서·인물별로 사진을 묶고, 지워도 되는 사진을 골라 드려요. 얼굴 분석까지 모두 폰 안에서만 해서 사진이 밖으로 나가지 않아요.");
-        intro.setPadding(0, ui.dp(6), 0, ui.dp(18));
+        // ---- 위: 제목 + 진행 상황 ----
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(ui.dp(18), ui.dp(10), ui.dp(18), ui.dp(6));
+        TextView title = ui.gradientTitle(null, "사진싹", 24);
+        top.addView(title);
+        topStatus = ui.text(null, "", 12.5f, Ui.SUB);
+        topStatus.setGravity(Gravity.END);
+        top.addView(topStatus, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(top);
+        topBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        topBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.ACC_L));
+        topBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x22FFFFFF));
+        topBar.setVisibility(View.INVISIBLE);
+        root.addView(topBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(3)));
 
-        LinearLayout scan = ui.card(root, "사진 검사");
-        status = ui.body(scan, "처음엔 사진이 많으면 얼굴·문서 분석에 시간이 꽤 걸려요. 화면을 꺼도 계속하고, 다음부턴 새 사진만 봐서 빨라요.");
+        FrameLayout content = new FrameLayout(this);
+        root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // ---- 사진 탭 ----
+        photosList = new ListView(this);
+        photosList.setDivider(null);
+        photosList.setSelector(new android.graphics.drawable.ColorDrawable(0));
+        photosList.setFastScrollEnabled(true);
+        rowAdapter = new RowAdapter();
+        photosList.setAdapter(rowAdapter);
+        content.addView(photosList);
+        LinearLayout empty = ui.column();
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(ui.dp(30), 0, ui.dp(30), 0);
+        emptyText = ui.text(empty, "", 16, Ui.SUB);
+        emptyText.setGravity(Gravity.CENTER);
+        emptyBtn = ui.primary(empty, "사진 보기 시작");
+        emptyBtn.setOnClickListener(v -> startScan());
+        content.addView(empty);
+        photosList.setEmptyView(empty);
+
+        // ---- 앨범 탭 ----
+        albumsView = new ScrollView(this);
+        albumsCol = ui.column();
+        albumsCol.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(20));
+        albumsView.addView(albumsCol);
+        content.addView(albumsView);
+
+        // ---- 정리 탭 ----
+        cleanView = new ScrollView(this);
+        LinearLayout cc = ui.column();
+        cc.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(20));
+        cleanView.addView(cc);
+        content.addView(cleanView);
+        LinearLayout scan = ui.card(cc, "사진 검사");
+        status = ui.body(scan, "얼굴·문서 분석까지 모두 폰 안에서만 해요. 처음엔 시간이 꽤 걸리고, 화면을 꺼도 계속해요.");
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.ACC_L));
         bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.TRACK));
@@ -50,13 +114,11 @@ public class MainActivity extends Activity {
         permBtn.setVisibility(View.GONE);
         permBtn.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.fromParts("package", getPackageName(), null))));
-
         results = ui.column();
-        root.addView(results);
-
-        TextView lic = ui.text(root, "오픈소스 라이선스", 13, Ui.SUB);
+        cc.addView(results);
+        TextView lic = ui.text(cc, "오픈소스 라이선스", 13, Ui.SUB);
         lic.setPadding(0, ui.dp(16), 0, ui.dp(8));
-        lic.setGravity(android.view.Gravity.CENTER);
+        lic.setGravity(Gravity.CENTER);
         lic.setOnClickListener(v -> {
             String t;
             try (java.io.InputStream in = getAssets().open("licenses.txt")) {
@@ -66,15 +128,146 @@ public class MainActivity extends Activity {
                     .setTitle("오픈소스 라이선스").setMessage(t).setPositiveButton("닫기", null).show();
         });
 
-        ui.setContent(sv);
+        // ---- 아래 탭 ----
+        LinearLayout nav = new LinearLayout(this);
+        nav.setBackgroundColor(0xFF111318);
+        nav.setPadding(0, ui.dp(6), 0, ui.dp(6));
+        String[] names = {"🖼\n사진", "📚\n앨범", "🧹\n정리"};
+        for (int i = 0; i < 3; i++) {
+            TextView t = new TextView(this);
+            t.setText(names[i]);
+            t.setGravity(Gravity.CENTER);
+            t.setTextSize(13);
+            t.setPadding(0, ui.dp(4), 0, ui.dp(4));
+            final int k = i;
+            t.setOnClickListener(v -> selectTab(k));
+            nav.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            tabs[i] = t;
+        }
+        root.addView(nav);
+
+        ui.setContent(root);
+        selectTab(0);
+
+        if (canRead()) loadGalleryQuick();
         // 전에 검사한 적 있으면 열 때 바로 (새 사진만) 검사
         boolean before = new java.io.File(getFilesDir(), "scan.bin").exists();
         if ((before || getIntent().getBooleanExtra("autoscan", false)) && canRead() && !Store.ready()) runScan();
     }
 
+    void selectTab(int k) {
+        tab = k;
+        photosList.setVisibility(k == 0 ? View.VISIBLE : View.GONE);
+        if (k != 0 && photosList.getEmptyView() != null) photosList.getEmptyView().setVisibility(View.GONE);
+        if (k == 0) rowAdapter.notifyDataSetChanged();
+        albumsView.setVisibility(k == 1 ? View.VISIBLE : View.GONE);
+        cleanView.setVisibility(k == 2 ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < 3; i++) {
+            tabs[i].setTextColor(i == k ? Ui.ACC_L : Ui.SUB);
+            tabs[i].setTypeface(i == k ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        }
+        lastShow = 0;
+        update();
+    }
+
+    /** 검사 전이라도 사진 목록은 바로 보여줌 */
+    void loadGalleryQuick() {
+        new Thread(() -> {
+            List<Photo> l = Scanner.query(getContentResolver());
+            l.sort((a, b) -> Long.compare(b.date, a.date));
+            runOnUiThread(() -> { if (!Store.ready()) setGallery(l); });
+        }).start();
+    }
+
+    void setGallery(List<Photo> l) {
+        gallery = l;
+        rows.clear();
+        Calendar now = Calendar.getInstance();
+        String last = null;
+        List<Photo> cur = null;
+        int idx = 0;
+        for (Photo p : l) {
+            String h = dayLabel(p.date, now);
+            if (!h.equals(last)) {
+                rows.add(h);
+                last = h;
+                cur = null;
+            }
+            if (cur == null || cur.size() >= COLS) {
+                cur = new ArrayList<>();
+                rows.add(new Object[]{cur, idx});
+            }
+            cur.add(p);
+            idx++;
+        }
+        rowAdapter.notifyDataSetChanged();
+    }
+
+    static String dayLabel(long t, Calendar now) {
+        if (DateUtils.isToday(t)) return "오늘";
+        if (DateUtils.isToday(t + DateUtils.DAY_IN_MILLIS)) return "어제";
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(t);
+        String f = c.get(Calendar.YEAR) == now.get(Calendar.YEAR) ? "M월 d일 E요일" : "yyyy년 M월 d일 E요일";
+        return DateFormat.format(f, t).toString();
+    }
+
+    class RowAdapter extends BaseAdapter {
+        @Override public int getCount() { return rows.size(); }
+        @Override public Object getItem(int i) { return rows.get(i); }
+        @Override public long getItemId(int i) { return i; }
+        @Override public int getViewTypeCount() { return 2; }
+        @Override public int getItemViewType(int i) { return rows.get(i) instanceof String ? 0 : 1; }
+
+        @Override public View getView(int i, View cv, ViewGroup parent) {
+            Object r = rows.get(i);
+            if (r instanceof String) {
+                TextView t = cv instanceof TextView ? (TextView) cv : new TextView(MainActivity.this);
+                t.setText((String) r);
+                t.setTextColor(Ui.TEXT);
+                t.setTextSize(15);
+                t.setTypeface(Typeface.DEFAULT_BOLD);
+                t.setPadding(ui.dp(14), ui.dp(18), ui.dp(14), ui.dp(8));
+                return t;
+            }
+            Object[] o = (Object[]) r;
+            @SuppressWarnings("unchecked") List<Photo> ps = (List<Photo>) o[0];
+            int start = (Integer) o[1];
+            LinearLayout line;
+            if (cv instanceof LinearLayout) line = (LinearLayout) cv;
+            else {
+                line = new LinearLayout(MainActivity.this);
+                line.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                line.setPadding(ui.dp(1), ui.dp(1), ui.dp(1), ui.dp(1));
+                for (int k = 0; k < COLS; k++) {
+                    ThumbView tv = new ThumbView(MainActivity.this);
+                    tv.showCheck = false;
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    lp.setMargins(ui.dp(1), 0, ui.dp(1), 0);
+                    line.addView(tv, lp);
+                }
+            }
+            for (int k = 0; k < COLS; k++) {
+                ThumbView tv = (ThumbView) line.getChildAt(k);
+                if (k < ps.size()) {
+                    Photo p = ps.get(k);
+                    tv.setVisibility(View.VISIBLE);
+                    tv.show(p);
+                    final int at = start + k;
+                    tv.setOnClickListener(v -> ViewerActivity.open(MainActivity.this, gallery, at));
+                } else {
+                    tv.setVisibility(View.INVISIBLE);
+                    tv.setOnClickListener(null);
+                }
+            }
+            return line;
+        }
+    }
+
     @Override protected void onResume() {
         super.onResume();
         ScanService.listener = this::update;
+        lastShow = 0;
         update();
     }
 
@@ -83,38 +276,52 @@ public class MainActivity extends Activity {
         ScanService.listener = null;
     }
 
+    long lastShow;
+    List<Photo> shownAll;
+
     /** 검사 상태에 맞춰 화면 갱신 */
     void update() {
         int ph = ScanService.phase;
         scanning = ph != ScanService.IDLE;
-        if (ph == ScanService.BASIC) {
-            bar.setVisibility(View.VISIBLE);
-            bar.setMax(Math.max(1, ScanService.total));
-            bar.setProgress(ScanService.done);
-            status.setText("사진 살펴보는 중… " + ScanService.done + " / " + ScanService.total + "장");
-            scanBtn.setText("검사 멈추기");
-            results.removeAllViews();
-            return;
+        // 위쪽 상태줄
+        if (ph == ScanService.IDLE) {
+            topBar.setVisibility(View.INVISIBLE);
+            topStatus.setText(Store.ready() ? Store.all.size() + "장" : "");
+        } else {
+            topBar.setVisibility(View.VISIBLE);
+            topBar.setMax(Math.max(1, ScanService.total));
+            topBar.setProgress(ScanService.done);
+            topStatus.setText((ph == ScanService.BASIC ? "사진 살펴보는 중 " : "얼굴·문서 분석 중 ")
+                    + ScanService.done + "/" + ScanService.total);
         }
-        if (ph == ScanService.ML) {
+        if (!canRead()) {
+            emptyText.setText("폰의 사진을 갤러리처럼 보고\n문서·인물별로 묶어 드려요.\n\n사진은 폰 밖으로 나가지 않아요.");
+            emptyBtn.setVisibility(View.VISIBLE);
+        } else {
+            emptyText.setText("사진을 불러오는 중…");
+            emptyBtn.setVisibility(View.GONE);
+        }
+        // 정리 탭 버튼·진행
+        if (ph != ScanService.IDLE) {
             bar.setVisibility(View.VISIBLE);
             bar.setMax(Math.max(1, ScanService.total));
             bar.setProgress(ScanService.done);
-            scanBtn.setText("분석 멈추기");
+            scanBtn.setText(ph == ScanService.BASIC ? "검사 멈추기" : "분석 멈추기");
+            status.setText(ph == ScanService.BASIC ? "사진 살펴보는 중… " + ScanService.done + " / " + ScanService.total + "장"
+                    : "얼굴·문서 분석 중… " + ScanService.done + " / " + ScanService.total + "장 (화면을 꺼도 계속해요)");
         } else {
             bar.setVisibility(View.GONE);
             scanBtn.setText(Store.ready() ? "다시 검사" : "사진 검사 시작");
         }
+        if (!Store.ready()) return;
+        if (shownAll != Store.all) { shownAll = Store.all; setGallery(Store.all); }
         long now = System.currentTimeMillis();
-        if (Store.ready() && (ph != ScanService.ML || now - lastShow > 4000 || results.getChildCount() == 0)) {
+        if (ph != ScanService.ML || now - lastShow > 5000 || (tab == 1 && albumsCol.getChildCount() == 0)) {
             lastShow = now;
-            showResults();
-        } else if (ph == ScanService.ML) {
-            status.setText("얼굴·문서 분석 중… " + ScanService.done + " / " + ScanService.total + "장 (화면을 꺼도 계속해요)");
+            if (tab == 1) buildAlbums();
+            if (tab == 2) showResults();
         }
     }
-
-    long lastShow;
 
     String[] perms() {
         List<String> p = new ArrayList<>();
@@ -157,37 +364,24 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         if (canRead()) {
             permBtn.setVisibility(View.GONE);
+            loadGalleryQuick();
             runScan();
         } else {
+            selectTab(2);
             status.setText("사진 접근을 허용해야 검사할 수 있어요. 아래 버튼으로 설정에서 '사진 및 동영상 → 항상 모두 허용'을 골라 주세요.");
             permBtn.setVisibility(View.VISIBLE);
         }
     }
 
     void runScan() {
-        results.removeAllViews();
-        status.setText("사진 목록을 읽는 중…");
         ScanService.start(this);
         update();
     }
 
-    void showResults() {
-        results.removeAllViews();
-        int n = Store.all.size();
-        long cleanable = Store.extraBytes(Store.dup) + Store.extraBytes(Store.similar)
-                + Store.bytes(Store.blurry) + Store.bytes(Store.dark) + Store.bytes(Store.shots);
-        String s = "사진 " + n + "장을 살펴봤어요. 정리하면 최대 " + Store.size(cleanable) + "를 비울 수 있어요.";
-        if (partial()) s += "\n※ 일부 사진만 허용하셨어요. 전체를 보려면 설정에서 '모두 허용'으로 바꿔 주세요.";
-        if (ScanService.phase == ScanService.ML) {
-            s = "얼굴·문서 분석 중… " + ScanService.done + " / " + ScanService.total + "장 (화면을 꺼도 계속해요)\n" + s;
-        } else if (Scanner.cancel || ScanService.stop) {
-            s = "검사를 중간에 멈췄어요. 살펴본 사진까지만 보여 드려요.\n" + s;
-        }
-        status.setText(s);
-        if (partial()) permBtn.setVisibility(View.VISIBLE);
-
+    void buildAlbums() {
+        albumsCol.removeAllViews();
         // ---- 인물: 얼굴 동그라미 한 줄 ----
-        LinearLayout pc = ui.card(results, "인물");
+        LinearLayout pc = ui.card(albumsCol, "인물");
         if (People.list.isEmpty()) {
             ui.body(pc, ScanService.phase == ScanService.ML ? "얼굴을 분석하는 중이에요. 곧 사람별로 묶여요." : "같은 사람이 3장 이상 나온 사진이 아직 없어요.");
         } else {
@@ -229,7 +423,7 @@ public class MainActivity extends Activity {
         }
 
         // ---- 앨범 타일 ----
-        LinearLayout ac = ui.card(results, "앨범");
+        LinearLayout ac = ui.card(albumsCol, "앨범");
         Photo placeCover = null;
         for (Photo p : Store.all) if (p.hasLocation()) { placeCover = p; break; }
         List<Object[]> tiles = new ArrayList<>();
@@ -262,6 +456,25 @@ public class MainActivity extends Activity {
         }
         if (col % 2 == 1 && row != null) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
 
+        LinearLayout o = ui.card(albumsCol, "갤러리 폴더 정리");
+        ui.row(o, "날짜·장소별 폴더로 옮기기", "갤러리에서도 '2026년 12월', '제주' 앨범으로 보이게", "")
+                .setOnClickListener(v -> startActivity(new Intent(this, OrganizeActivity.class)));    }
+
+    void showResults() {
+        results.removeAllViews();
+        int n = Store.all.size();
+        long cleanable = Store.extraBytes(Store.dup) + Store.extraBytes(Store.similar)
+                + Store.bytes(Store.blurry) + Store.bytes(Store.dark) + Store.bytes(Store.shots);
+        String s = "사진 " + n + "장을 살펴봤어요. 정리하면 최대 " + Store.size(cleanable) + "를 비울 수 있어요.";
+        if (partial()) s += "\n※ 일부 사진만 허용하셨어요. 전체를 보려면 설정에서 '모두 허용'으로 바꿔 주세요.";
+        if (ScanService.phase == ScanService.ML) {
+            s = "얼굴·문서 분석 중… " + ScanService.done + " / " + ScanService.total + "장 (화면을 꺼도 계속해요)\n" + s;
+        } else if (Scanner.cancel || ScanService.stop) {
+            s = "검사를 중간에 멈췄어요. 살펴본 사진까지만 보여 드려요.\n" + s;
+        }
+        status.setText(s);
+        if (partial()) permBtn.setVisibility(View.VISIBLE);
+
         LinearLayout c = ui.card(results, "지워도 되는 사진");
         groupRow(c, "똑같은 사진", "날짜·폴더가 달라도 같은 사진 (카톡 저장본 등)", Store.dup, Store.DUP);
         ui.divider(c);
@@ -275,9 +488,7 @@ public class MainActivity extends Activity {
         ui.divider(c);
         listRow(c, "메신저·다운로드 사진", "카톡·텔레그램 등에서 받은 사진", Store.messenger, Store.MESSENGER);
 
-        LinearLayout o = ui.card(results, "갤러리 폴더 정리");
-        ui.row(o, "날짜·장소별 폴더로 옮기기", "갤러리에서도 '2026년 12월', '제주' 앨범으로 보이게", "")
-                .setOnClickListener(v -> startActivity(new Intent(this, OrganizeActivity.class)));
+
     }
 
     void groupRow(LinearLayout c, String t, String sub, List<List<Photo>> g, String kind) {
