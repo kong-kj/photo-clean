@@ -36,9 +36,9 @@ public class Photo {
         if (faceCount > 0) {
             float big = 0;
             for (float[] b : boxes) big = Math.max(big, b[2] - b[0]);
-            return faceCount == 1 && big < 0.15f && textChars >= 150 && area >= 0.2f; // 신분증·명함 등
+            return faceCount == 1 && big < 0.15f && textChars >= 150 && area >= 0.12f; // 신분증·명함 등
         }
-        return (textChars >= 40 && textLines >= 3 && area >= 0.18f) || (textChars >= 150 && area >= 0.12f);
+        return (textChars >= 40 && textLines >= 3 && area >= 0.11f) || (textChars >= 150 && area >= 0.07f);
     }
 
     public Uri uri() {
