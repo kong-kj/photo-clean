@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.ImageDecoder;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.view.GestureDetector;
@@ -27,6 +28,7 @@ public class ViewerActivity extends Activity {
     int pos;
     ImageView img;
     TextView counter, info;
+    LinearLayout actions;
     volatile int loading = -1;
 
     /** 앨범의 사진들 중 i번째부터 보기 */
@@ -69,6 +71,12 @@ public class ViewerActivity extends Activity {
         img = new ImageView(this);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(img, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        actions = new LinearLayout(this);
+        actions.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0);
+        hs.addView(actions);
+        root.addView(hs);
         info = ui.body(root, "");
         info.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), 0);
 
@@ -106,10 +114,25 @@ public class ViewerActivity extends Activity {
         counter.setText(photos.size() > 1 ? (pos + 1) + " / " + photos.size() : "");
         String s = DateFormat.format("yyyy년 M월 d일 a h:mm", ph.date) + " · " + Store.size(ph.size)
                 + "\n" + (ph.bucket.isEmpty() ? ph.relPath : ph.bucket);
-        if (ph.isDoc() && ph.text != null && !ph.text.isEmpty()) {
-            String tx = ph.text.replace('\n', ' ');
-            s += "\n📄 " + (tx.length() > 160 ? tx.substring(0, 160) + "…" : tx);
+        actions.removeAllViews();
+        if (ph.isDoc()) {
+            Docs.Info di = Docs.info(this, ph);
+            if (Docs.RECEIPT.equals(di.type)) {
+                s += "\n🧾 " + (di.shop.isEmpty() ? "상호 모름" : di.shop) + " · "
+                        + (di.amount > 0 ? Docs.won(di.amount) : "금액 모름") + " · " + DateFormat.format("yyyy.M.d", di.date);
+                action("🧾 영수증 보관함", () -> startActivity(new Intent(this, ExpenseActivity.class)));
+            } else if (Docs.CARD.equals(di.type)) {
+                s += "\n📇 " + di.phone + (di.email.isEmpty() ? "" : " · " + di.email);
+                action("📇 연락처에 저장", () -> saveContact(ph, di));
+            } else if (di.expiry > 0) {
+                s += "\n📅 만료일 " + DateFormat.format("yyyy년 M월 d일", di.expiry);
+                action("📅 만료일 캘린더에 등록", () -> addExpiry(ph, di));
+            } else if (ph.text != null && !ph.text.isEmpty()) {
+                String tx = ph.text.replace('\n', ' ');
+                s += "\n📄 " + (tx.length() > 120 ? tx.substring(0, 120) + "…" : tx);
+            }
         }
+        if (ph.hasLocation()) action("📍 지도 앱에서 보기", () -> openMap(ph));
         info.setText(s);
         // 먼저 썸네일, 그다음 큰 그림
         Bitmap th = ThumbView.CACHE.get(ph.id);
@@ -130,6 +153,44 @@ public class ViewerActivity extends Activity {
                 runOnUiThread(() -> { if (loading == mine) img.setImageBitmap(bm); });
             } catch (Exception ignored) { }
         });
+    }
+
+    void action(String label, Runnable r) {
+        TextView b = ui.pill(label, false);
+        b.setTextSize(13.5f);
+        b.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
+        b.setOnClickListener(v -> r.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, ui.dp(8), 0);
+        actions.addView(b, lp);
+    }
+
+    void saveContact(Photo ph, Docs.Info di) {
+        Intent i = new Intent(android.provider.ContactsContract.Intents.Insert.ACTION);
+        i.setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE);
+        if (!di.phone.isEmpty()) i.putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, di.phone);
+        if (!di.email.isEmpty()) i.putExtra(android.provider.ContactsContract.Intents.Insert.EMAIL, di.email);
+        if (!di.company.isEmpty()) i.putExtra(android.provider.ContactsContract.Intents.Insert.COMPANY, di.company);
+        String note = ph.text == null ? "" : ph.text;
+        i.putExtra(android.provider.ContactsContract.Intents.Insert.NOTES, note.length() > 300 ? note.substring(0, 300) : note);
+        try { startActivity(i); } catch (Exception e) { android.widget.Toast.makeText(this, "연락처 앱을 열 수 없어요", android.widget.Toast.LENGTH_SHORT).show(); }
+    }
+
+    void addExpiry(Photo ph, Docs.Info di) {
+        String first = ph.text == null ? "" : ph.text.split("\n")[0].trim();
+        if (first.length() > 30) first = first.substring(0, 30);
+        Intent i = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI);
+        i.putExtra(android.provider.CalendarContract.Events.TITLE, "만료: " + (first.isEmpty() ? "서류" : first));
+        i.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, di.expiry);
+        i.putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, true);
+        i.putExtra(android.provider.CalendarContract.Events.DESCRIPTION, "사진싹에서 찾은 서류 만료일 (" + ph.name + ")");
+        try { startActivity(i); } catch (Exception e) { android.widget.Toast.makeText(this, "캘린더 앱을 열 수 없어요", android.widget.Toast.LENGTH_SHORT).show(); }
+    }
+
+    void openMap(Photo ph) {
+        Uri u = Uri.parse("geo:" + ph.lat + "," + ph.lon + "?q=" + ph.lat + "," + ph.lon);
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
+        catch (Exception e) { android.widget.Toast.makeText(this, "지도 앱이 없어요", android.widget.Toast.LENGTH_SHORT).show(); }
     }
 
     void share() {

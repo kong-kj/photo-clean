@@ -38,6 +38,8 @@ import java.util.Map;
 /** 얼굴 찾기(ML Kit) + 얼굴 특징값(SFace, Apache 2.0) + 글자 읽기(ML Kit 한국어). 모두 폰 안에서만 */
 public class Ml {
     static final int IN = 112, DIM = 128;
+    /** 저장하는 글자 수 (영수증 합계가 아래쪽에 있어서 넉넉히) */
+    static final int TEXT_MAX = 2000, OLD_TEXT_MAX = 400;
     static FaceDetector det;
     static TextRecognizer ocr;
     static OrtEnvironment env;
@@ -129,7 +131,7 @@ public class Ml {
                 for (Text.TextBlock bl : t.getTextBlocks()) lines += bl.getLines().size();
                 p.textLines = lines;
                 p.textChars = s.replaceAll("\\s", "").length();
-                p.text = s.length() > 400 ? s.substring(0, 400) : s;
+                p.text = s.length() > TEXT_MAX ? s.substring(0, TEXT_MAX) : s;
             }
             p.ml = true;
             android.util.Log.i("photoclean", p.name + " faces=" + p.faceCount + " kept=" + p.embs.length + " text=" + p.textChars);
@@ -176,6 +178,32 @@ public class Ml {
     }
 
     /** SFace: RGB 0~255, [1,3,112,112] → 128개 특징값 */
+    /** 예전 버전에서 400자에서 잘린 문서만 글자를 다시 읽음 (얼굴 분석은 그대로) */
+    public static boolean needsReocr(Photo p) {
+        return p.ml && p.text != null && p.text.length() == OLD_TEXT_MAX;
+    }
+
+    public static void reocr(ContentResolver cr, Photo p) {
+        Bitmap b = null;
+        try {
+            b = android.graphics.ImageDecoder.decodeBitmap(
+                    android.graphics.ImageDecoder.createSource(cr, p.uri()), (dec, info, src) -> {
+                        int iw = info.getSize().getWidth(), ih = info.getSize().getHeight();
+                        float sc = Math.min(1f, 1600f / Math.max(iw, ih));
+                        dec.setTargetSize(Math.max(1, Math.round(iw * sc)), Math.max(1, Math.round(ih * sc)));
+                        dec.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                    });
+            Text t = Tasks.await(ocr.process(InputImage.fromBitmap(b, 0)));
+            String s = t.getText();
+            p.text = s.length() > TEXT_MAX ? s.substring(0, TEXT_MAX) : s;
+            if (p.text.length() == OLD_TEXT_MAX) p.text = p.text + " ";
+        } catch (Throwable e) {
+            android.util.Log.e("photoclean", "reocr", e);
+        } finally {
+            if (b != null) b.recycle();
+        }
+    }
+
     static float[] embed(Bitmap face) throws Exception {
         int[] px = new int[IN * IN];
         face.getPixels(px, 0, IN, 0, 0, IN, IN);

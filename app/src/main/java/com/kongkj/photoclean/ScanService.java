@@ -99,7 +99,7 @@ public class ScanService extends Service {
             // 2단계
             Ml.init(this);
             List<Photo> todo = new ArrayList<>();
-            for (Photo p : all) if (!p.ml) todo.add(p);
+            for (Photo p : all) if (!p.ml || Ml.needsReocr(p)) todo.add(p);
             final int t = all.size();
             final AtomicInteger d = new AtomicInteger(t - todo.size());
             progress("얼굴·문서 분석 중", d.get(), t);
@@ -107,7 +107,8 @@ public class ScanService extends Service {
             for (Photo p : todo) {
                 ex.execute(() -> {
                     if (stop) return;
-                    Ml.analyze(getContentResolver(), p);
+                    if (p.ml && Ml.needsReocr(p)) Ml.reocr(getContentResolver(), p);
+                    else Ml.analyze(getContentResolver(), p);
                     int n = d.incrementAndGet();
                     if (n % 300 == 0) { Ml.save(this, all); rebuildLater(all); }
                     progress("얼굴·문서 분석 중 " + n + " / " + t, n, t);
@@ -116,6 +117,7 @@ public class ScanService extends Service {
             ex.shutdown();
             ex.awaitTermination(12, TimeUnit.HOURS);
             Ml.save(this, all);
+            Docs.clearCache();
             Store.rebuild();
             People.build(this, Store.all);
         } catch (Throwable ignored) {

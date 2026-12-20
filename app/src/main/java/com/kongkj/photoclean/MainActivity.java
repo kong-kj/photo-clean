@@ -428,6 +428,8 @@ public class MainActivity extends Activity {
         for (Photo p : Store.all) if (p.hasLocation()) { placeCover = p; break; }
         List<Object[]> tiles = new ArrayList<>();
         tiles.add(new Object[]{"📄 문서", Store.docs, (Runnable) () -> startActivity(new Intent(this, GridActivity.class).putExtra("kind", "docs"))});
+        List<Photo> rc = Docs.receipts(this);
+        tiles.add(new Object[]{"🧾 영수증 보관함", rc, (Runnable) () -> startActivity(new Intent(this, ExpenseActivity.class))});
         tiles.add(new Object[]{"🗓 월별", Store.all, (Runnable) () -> startActivity(new Intent(this, AlbumsActivity.class).putExtra("kind", "month"))});
         List<Photo> withLoc = new ArrayList<>();
         if (placeCover != null) withLoc.add(placeCover);

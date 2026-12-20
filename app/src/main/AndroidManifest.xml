@@ -11,6 +11,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- 지도 앱 열기 (안드로이드 11+ 패키지 공개 범위) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+    </queries>
+
     <!-- 사진 읽기 (안드로이드 13+ / 12 이하) -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
@@ -42,6 +50,7 @@
         <activity android:name=".ViewerActivity" android:exported="false" />
         <activity android:name=".PeopleActivity" android:exported="false" />
         <activity android:name=".AlbumsActivity" android:exported="false" />
+        <activity android:name=".ExpenseActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PersonActivity" android:exported="false" />
         <activity
             android:name=".GridActivity"

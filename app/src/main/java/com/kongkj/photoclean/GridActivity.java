@@ -30,6 +30,8 @@ public class GridActivity extends Activity {
     TextView sub, empty;
     String query = "";
     String folderName = "같이 찍은 사진";
+    String docType = "";
+    final List<TextView> chipViews = new ArrayList<>();
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -87,6 +89,29 @@ public class GridActivity extends Activity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(0, ui.dp(4), 0, 0);
             head.addView(search, lp);
+
+            // 종류: 전체 / 영수증 / 명함 / 서류
+            LinearLayout chips = new LinearLayout(this);
+            chips.setPadding(0, ui.dp(8), 0, 0);
+            String[][] kinds = {{"전체", ""}, {"🧾 영수증", Docs.RECEIPT}, {"📇 명함", Docs.CARD}, {"📄 서류", Docs.DOC}};
+            for (String[] k : kinds) {
+                TextView c = ui.pill(k[0], k[1].isEmpty());
+                c.setTextSize(13);
+                c.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), ui.dp(8));
+                LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                cl.setMargins(0, 0, ui.dp(5), 0);
+                chips.addView(c, cl);
+                chipViews.add(c);
+                c.setOnClickListener(v -> {
+                    docType = k[1];
+                    for (int j = 0; j < chipViews.size(); j++) ui.styleButton(chipViews.get(j), kinds[j][1].equals(docType), true);
+                    filter();
+                });
+            }
+            head.addView(chips);
+            TextView box = ui.secondary(head, "🧾  영수증 보관함 (상호·금액 정리, 경비 증빙)");
+            box.setTextSize(14);
+            box.setOnClickListener(v -> startActivity(new Intent(this, ExpenseActivity.class)));
         }
 
         TextView album = ui.secondary(head, "🖼  갤러리에도 앨범 만들기");
@@ -117,11 +142,16 @@ public class GridActivity extends Activity {
     }
 
     void filter() {
-        if (query.isEmpty()) shown = base;
+        List<Photo> src = base;
+        if (!docType.isEmpty()) {
+            src = new ArrayList<>();
+            for (Photo p : base) if (docType.equals(Docs.info(this, p).type)) src.add(p);
+        }
+        if (query.isEmpty()) shown = src;
         else {
             String q = query.toLowerCase(Locale.ROOT).replace(" ", "");
             List<Photo> l = new ArrayList<>();
-            for (Photo p : base) {
+            for (Photo p : src) {
                 if (p.text != null && p.text.toLowerCase(Locale.ROOT).replaceAll("\\s", "").contains(q)) l.add(p);
             }
             shown = l;
