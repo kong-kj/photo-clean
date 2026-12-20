@@ -116,6 +116,11 @@ public class GridActivity extends Activity {
             receiptBtn.setOnClickListener(v -> startActivity(new Intent(this, ExpenseActivity.class)));
         }
 
+        if (!"docs".equals(kind)) {
+            TextView send = ui.secondary(head, "📤  이 사진들 보내기");
+            send.setTextSize(14.5f);
+            send.setOnClickListener(v -> Share.send(this, shown, ""));
+        }
         TextView album = ui.secondary(head, "🖼  갤러리에도 앨범 만들기");
         album.setTextSize(14.5f);
         album.setOnClickListener(v -> {

@@ -63,11 +63,19 @@ public class PersonActivity extends Activity {
         btns.addView(rename, lp);
         btns.addView(merge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(btns);
-        TextView album = ui.secondary(root, "🖼  갤러리에도 앨범 만들기");
-        album.setTextSize(14.5f);
+        LinearLayout btns2 = new LinearLayout(this);
+        TextView send = ui.pill("📤 보내기", false);
+        TextView album = ui.pill("🖼 갤러리 앨범", false);
+        send.setTextSize(14.5f); album.setTextSize(14.5f);
+        LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp3.setMargins(0, ui.dp(8), ui.dp(8), ui.dp(10));
+        btns2.addView(send, lp3);
+        LinearLayout.LayoutParams lp4 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp4.setMargins(0, ui.dp(8), 0, ui.dp(10));
+        btns2.addView(album, lp4);
+        root.addView(btns2);
+        send.setOnClickListener(v -> Share.send(this, chosen(), person.label()));
         album.setOnClickListener(v -> toGallery());
-        LinearLayout.LayoutParams alp = (LinearLayout.LayoutParams) album.getLayoutParams();
-        alp.setMargins(0, ui.dp(8), 0, ui.dp(10));
         rename.setOnClickListener(v -> askName());
         merge.setOnClickListener(v -> askMerge());
 
@@ -92,7 +100,7 @@ public class PersonActivity extends Activity {
         photos = People.photosOf(Store.all, person);
         name.setText(person.label());
         name.setTextColor(person.name.isEmpty() ? Ui.SUB : Ui.TEXT);
-        sub.setText(photos.size() + "장 · 누르면 크게 보기, 길게 누르면 고르기" + (sel.isEmpty() ? "" : "\n고른 " + sel.size() + "장만 갤러리 앨범으로 보낼 수 있어요"));
+        sub.setText(photos.size() + "장 · 누르면 크게 보기, 길게 누르면 고르기" + (sel.isEmpty() ? "" : "\n고른 " + sel.size() + "장만 보내거나 갤러리 앨범에 넣을 수 있어요"));
         face.show(person.cover());
         if (sel.isEmpty()) {
             notBtn.setText("잘못 묶인 사진은 길게 눌러 골라 빼요");
@@ -147,6 +155,14 @@ public class PersonActivity extends Activity {
                 })
                 .setNegativeButton("취소", null)
                 .show();
+    }
+
+    /** 고른 사진, 안 골랐으면 전부 */
+    List<Photo> chosen() {
+        if (sel.isEmpty()) return photos;
+        List<Photo> l = new ArrayList<>();
+        for (Photo p : photos) if (sel.contains(p.id)) l.add(p);
+        return l;
     }
 
     /** 고른 사진(없으면 전부)을 갤러리의 '이름' 앨범으로 */

@@ -50,6 +50,8 @@
         <activity android:name=".ViewerActivity" android:exported="false" />
         <activity android:name=".PeopleActivity" android:exported="false" />
         <activity android:name=".AlbumsActivity" android:exported="false" />
+        <activity android:name=".EventsActivity" android:exported="false" />
+        <activity android:name=".EventActivity" android:exported="false" />
         <activity android:name=".ExpenseActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PersonActivity" android:exported="false" />
         <activity

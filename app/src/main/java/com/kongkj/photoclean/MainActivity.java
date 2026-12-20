@@ -428,6 +428,10 @@ public class MainActivity extends Activity {
         for (Photo p : Store.all) if (p.hasLocation()) { placeCover = p; break; }
         List<Object[]> tiles = new ArrayList<>();
         tiles.add(new Object[]{"📄 문서", Store.docs, (Runnable) () -> startActivity(new Intent(this, GridActivity.class).putExtra("kind", "docs"))});
+        List<Events.Event> evs = Events.build(Store.all);
+        List<Photo> evCover = new ArrayList<>();
+        for (Events.Event e : evs) evCover.add(e.photos.get(0));
+        tiles.add(new Object[]{"🎉 모임·여행", evCover, (Runnable) () -> startActivity(new Intent(this, EventsActivity.class))});
         tiles.add(new Object[]{"🗓 월별", Store.all, (Runnable) () -> startActivity(new Intent(this, AlbumsActivity.class).putExtra("kind", "month"))});
         List<Photo> withLoc = new ArrayList<>();
         if (placeCover != null) withLoc.add(placeCover);
@@ -446,6 +450,7 @@ public class MainActivity extends Activity {
             TileView tv = new TileView(this);
             boolean count = !"🗓 월별".equals(t[0]) && !"📍 장소별".equals(t[0]);
             tv.set((String) t[0], l.size(), l.isEmpty() ? null : l.get(0));
+            if ("🎉 모임·여행".equals(t[0])) tv.count.setText(l.size() + "번");
             if (!count) tv.count.setText(l.isEmpty() ? "위치 정보 없음" : "보기 ›");
             Runnable r = (Runnable) t[2];
             tv.setOnClickListener(v -> r.run());
