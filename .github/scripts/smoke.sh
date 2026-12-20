@@ -74,35 +74,12 @@ show() {
   echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
 }
 show "첫 화면"
-adb exec-out screencap -p > out/main.png
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb shell cat /sdcard/ui.xml > out/main.xml
-adb shell input swipe 160 560 160 120 600; sleep 2
-adb exec-out screencap -p > out/main2.png
-adb shell input swipe 160 560 160 120 600; sleep 2
-tap "🗓 월별"; show "월별"
-tap "2026년 12월"; show "월 앨범"; adb exec-out screencap -p > out/month.png
-adb shell input tap 60 330; sleep 3; show "사진 보기"; adb exec-out screencap -p > out/viewer.png
-adb shell input swipe 280 350 40 350 200; sleep 2; show "넘긴 뒤"
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "📍 장소별"; show "장소별"
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input swipe 160 120 160 600 600; sleep 2
-tap "전체 1명"; show "인물 화면"
-tap "이름 없음"; show "한 사람 화면"
-adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "👥  같이 찍은 사진 찾기"; show "고르기"
-adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "문서"; show "문서 화면"
-tap "🖼  갤러리에도 앨범 만들기"; show "앨범 확인창"
-tap "옮기기"; show "시스템 허용창"
-tap "Allow"; sleep 4
-adb shell content query --uri content://media/external/images/media --projection _display_name:relative_path | grep -i doc
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input keyevent KEYCODE_BACK; sleep 2
-tap "똑같은 사진"; show "똑같은 사진 화면"
+adb exec-out screencap -p > out/1-photos.png
+adb shell input tap 160 625; sleep 4; adb exec-out screencap -p > out/2-albums.png; show "앨범 탭"
+adb shell input tap 267 625; sleep 3; adb exec-out screencap -p > out/3-clean.png; show "정리 탭"
+adb shell input tap 53 625; sleep 3
+adb shell input tap 40 140; sleep 4; adb exec-out screencap -p > out/4-viewer.png; show "사진 보기"
+adb shell input swipe 280 350 40 350 200; sleep 3; adb exec-out screencap -p > out/5-next.png
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb logcat -d | grep -E "FATAL EXCEPTION" -A 30 && exit 1
-adb logcat -d | grep -iE "photoclean" -A3 | head -60
 exit 0
