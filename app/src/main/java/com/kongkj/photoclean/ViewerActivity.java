@@ -171,11 +171,11 @@ public class ViewerActivity extends Activity {
                 Share.start(this, one, "", true);
             });
         }
-        Docs.Sched sc = Docs.schedule(ph);
-        if (sc != null) {
-            s += "\n📅 " + DateFormat.format(sc.hasTime ? "yyyy년 M월 d일 a h:mm" : "yyyy년 M월 d일", sc.when)
-                    + (sc.place.isEmpty() ? "" : " · " + sc.place);
-            action("📅 일정 캘린더에 등록", () -> addSchedule(ph, sc));
+        Docs.Sched sch = Docs.schedule(ph);
+        if (sch != null) {
+            s += "\n📅 " + DateFormat.format(sch.hasTime ? "yyyy년 M월 d일 a h:mm" : "yyyy년 M월 d일", sch.when)
+                    + (sch.place.isEmpty() ? "" : " · " + sch.place);
+            action("📅 일정 캘린더에 등록", () -> addSchedule(ph, sch));
         }
         if (ph.eyesClosed()) s += "\n😑 눈 감은 사람이 있어요";
         if (ph.hasLocation()) action("📍 지도 앱에서 보기", () -> openMap(ph));
