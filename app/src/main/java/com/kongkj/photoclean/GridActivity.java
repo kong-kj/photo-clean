@@ -30,6 +30,9 @@ public class GridActivity extends Activity {
     TextView sub, empty;
     String query = "";
     String folderName = "같이 찍은 사진";
+    final java.util.Set<Long> sel = new java.util.HashSet<>();
+    LinearLayout selBar;
+    TextView delBtn;
     String docType = "";
     TextView receiptBtn;
     final List<TextView> chipViews = new ArrayList<>();
@@ -144,6 +147,31 @@ public class GridActivity extends Activity {
         gv.setEmptyView(empty);
         root.addView(empty, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(gv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // 고르기 막대: 사진을 길게 누르면 나타남
+        selBar = new LinearLayout(this);
+        selBar.setPadding(0, ui.dp(8), 0, 0);
+        TextView cancel = ui.pill("선택 해제", false);
+        delBtn = ui.pill("🗑 휴지통으로", true);
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        l1.setMargins(0, 0, ui.dp(8), 0);
+        selBar.addView(cancel, l1);
+        selBar.addView(delBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.6f));
+        selBar.setVisibility(View.GONE);
+        root.addView(selBar);
+        cancel.setOnClickListener(v -> { sel.clear(); updateSel(); });
+        delBtn.setOnClickListener(v -> {
+            List<Photo> l = new ArrayList<>();
+            for (Photo p : shown) if (sel.contains(p.id)) l.add(p);
+            Trash.request(this, l, () -> {
+                List<Photo> nb = new ArrayList<>();
+                for (Photo p : base) if (!Trash.wasDeleted(p.id)) nb.add(p);
+                base = nb;
+                sel.clear();
+                updateSel();
+                filter();
+            });
+        });
         ui.setContent(root);
         filter();
     }
@@ -166,13 +194,22 @@ public class GridActivity extends Activity {
         }
         String s = shown.size() + "장";
         if (!query.isEmpty()) s += " ('" + query + "' 들어간 문서)";
-        s += " · 누르면 크게 봐요";
+        s += " · 누르면 크게 보기, 길게 누르면 골라서 지우기";
         sub.setText(s);
+        adapter.notifyDataSetChanged();
+    }
+
+    void updateSel() {
+        selBar.setVisibility(sel.isEmpty() ? View.GONE : View.VISIBLE);
+        long b = 0;
+        for (Photo p : shown) if (sel.contains(p.id)) b += p.size;
+        delBtn.setText("🗑 " + sel.size() + "장 휴지통으로 · " + Store.size(b));
         adapter.notifyDataSetChanged();
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (Trash.onResult(this, req, res)) return;
         GalleryAlbums.onResult(this, req, res);
     }
 
@@ -184,11 +221,15 @@ public class GridActivity extends Activity {
         @Override public View getView(int i, View cv, ViewGroup parent) {
             ThumbView t = cv instanceof ThumbView ? (ThumbView) cv : new ThumbView(GridActivity.this);
             Photo p = shown.get(i);
-            t.showCheck = false;
-            t.selected = false;
+            t.showCheck = !sel.isEmpty();
+            t.selected = sel.contains(p.id);
             t.show(p);
             t.invalidate();
-            t.setOnClickListener(v -> ViewerActivity.open(GridActivity.this, shown, i));
+            t.setOnClickListener(v -> {
+                if (sel.isEmpty()) ViewerActivity.open(GridActivity.this, shown, i);
+                else { if (!sel.remove(p.id)) sel.add(p.id); updateSel(); }
+            });
+            t.setOnLongClickListener(v -> { if (!sel.remove(p.id)) sel.add(p.id); updateSel(); return true; });
             return t;
         }
     }

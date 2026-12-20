@@ -27,12 +27,21 @@ public class ViewerActivity extends Activity {
     List<Photo> photos;
     int pos;
     ImageView img;
-    TextView counter, info;
+    TextView counter, info, pickBtn;
     LinearLayout actions;
     volatile int loading = -1;
 
+    /** 정리 화면에서 열 때: 크게 보면서 지울 사진 고르기 (화면과 같은 선택 목록) */
+    static java.util.Set<Long> pick;
+
+    public static void openPick(Activity a, List<Photo> photos, int i, java.util.Set<Long> sel) {
+        open(a, photos, i);
+        pick = sel;
+    }
+
     /** 앨범의 사진들 중 i번째부터 보기 */
     public static void open(Activity a, List<Photo> photos, int i) {
+        pick = null;
         list = new ArrayList<>(photos);
         start = i;
         a.startActivity(new Intent(a, ViewerActivity.class));
@@ -61,6 +70,19 @@ public class ViewerActivity extends Activity {
         top.setPadding(ui.dp(8), 0, 0, ui.dp(6));
         counter = ui.text(null, "", 15, Ui.SUB);
         top.addView(counter, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (pick != null) {
+            pickBtn = ui.pill("", false);
+            pickBtn.setTextSize(14);
+            pickBtn.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
+            pickBtn.setOnClickListener(v -> {
+                long pid = photos.get(pos).id;
+                if (!pick.remove(pid)) pick.add(pid);
+                showPick();
+            });
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            pl.setMargins(0, 0, ui.dp(8), 0);
+            top.addView(pickBtn, pl);
+        }
         TextView share = ui.pill("공유", false);
         share.setTextSize(14);
         share.setPadding(ui.dp(18), ui.dp(8), ui.dp(18), ui.dp(8));
@@ -109,8 +131,16 @@ public class ViewerActivity extends Activity {
         show();
     }
 
+    void showPick() {
+        if (pickBtn == null) return;
+        boolean on = pick.contains(photos.get(pos).id);
+        pickBtn.setText(on ? "✓ 지울 사진" : "지울 사진으로 고르기");
+        ui.styleButton(pickBtn, on, true);
+    }
+
     void show() {
         Photo ph = photos.get(pos);
+        showPick();
         counter.setText(photos.size() > 1 ? (pos + 1) + " / " + photos.size() : "");
         String s = DateFormat.format("yyyy년 M월 d일 a h:mm", ph.date) + " · " + Store.size(ph.size)
                 + "\n" + (ph.bucket.isEmpty() ? ph.relPath : ph.bucket);

@@ -29,7 +29,7 @@ public class PersonActivity extends Activity {
     List<Photo> photos = new ArrayList<>();
     final Set<Long> sel = new HashSet<>();
     BaseAdapter adapter;
-    TextView name, sub, notBtn;
+    TextView name, sub, notBtn, trashBtn;
     FaceView face;
 
     @Override protected void onCreate(Bundle b) {
@@ -92,8 +92,18 @@ public class PersonActivity extends Activity {
         gv.setAdapter(adapter);
         root.addView(gv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        notBtn = ui.primary(root, "");
+        LinearLayout bottom = new LinearLayout(this);
+        notBtn = ui.pill("", true);
+        trashBtn = ui.pill("🗑 휴지통", false);
+        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.7f);
+        b1.setMargins(0, ui.dp(6), ui.dp(8), 0);
+        bottom.addView(notBtn, b1);
+        LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        b2.setMargins(0, ui.dp(6), 0, 0);
+        bottom.addView(trashBtn, b2);
+        root.addView(bottom);
         notBtn.setOnClickListener(v -> notThis());
+        trashBtn.setOnClickListener(v -> Trash.request(this, chosenOnly(), () -> { sel.clear(); refresh(); }));
         ui.setContent(root);
         refresh();
     }
@@ -107,11 +117,13 @@ public class PersonActivity extends Activity {
         sub.setText(photos.size() + "장 · 누르면 크게 보기, 길게 누르면 고르기" + (sel.isEmpty() ? "" : "\n고른 " + sel.size() + "장만 보내거나 갤러리 앨범에 넣을 수 있어요"));
         face.show(person.cover());
         if (sel.isEmpty()) {
-            notBtn.setText("잘못 묶인 사진은 길게 눌러 골라 빼요");
+            notBtn.setText("길게 눌러 고르기");
             ui.styleButton(notBtn, true, false);
+            trashBtn.setVisibility(View.GONE);
         } else {
-            notBtn.setText(sel.size() + "장은 이 사람이 아니에요");
+            notBtn.setText(sel.size() + "장은 이 사람 아님");
             ui.styleButton(notBtn, true, true);
+            trashBtn.setVisibility(View.VISIBLE);
         }
         adapter.notifyDataSetChanged();
     }
@@ -161,6 +173,12 @@ public class PersonActivity extends Activity {
                 .show();
     }
 
+    List<Photo> chosenOnly() {
+        List<Photo> l = new ArrayList<>();
+        for (Photo p : photos) if (sel.contains(p.id)) l.add(p);
+        return l;
+    }
+
     /** 고른 사진, 안 골랐으면 전부 */
     List<Photo> chosen() {
         if (sel.isEmpty()) return photos;
@@ -184,6 +202,7 @@ public class PersonActivity extends Activity {
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (Trash.onResult(this, req, res)) return;
         GalleryAlbums.onResult(this, req, res);
     }
 

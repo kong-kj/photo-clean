@@ -129,7 +129,7 @@ public class ReviewActivity extends Activity {
         if (isGroup()) {
             sub.setText(groups.size() + "묶음, " + Store.count(groups) + "장. 묶음마다 제일 좋은 사진에 '남김 추천'을 붙이고 나머지를 골라 뒀어요. 사진을 누르면 선택/해제, 길게 누르면 크게 봐요.");
         } else {
-            sub.setText(list.size() + "장 · " + Store.size(Store.bytes(list)) + ". 지울 사진을 눌러 골라 주세요. 길게 누르면 크게 봐요.");
+            sub.setText(list.size() + "장 · " + Store.size(Store.bytes(list)) + ". 오른쪽 위 동그라미를 눌러 지울 사진을 골라 주세요. 사진을 누르면 크게 봐요.");
         }
         adapter.notifyDataSetChanged();
         updateBottom();
@@ -140,6 +140,11 @@ public class ReviewActivity extends Activity {
         List<Photo> l = new ArrayList<>();
         for (List<Photo> g : groups) l.addAll(g);
         return l;
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (adapter != null) { adapter.notifyDataSetChanged(); updateBottom(); }
     }
 
     void updateBottom() {
@@ -207,13 +212,21 @@ public class ReviewActivity extends Activity {
         t.show(p);
         t.invalidate();
         t.setOnClickListener(v -> {
+            if (t.hitCheck()) { // 동그라미를 누르면 고르기
+                if (sel.contains(p.id)) sel.remove(p.id); else sel.add(p.id);
+                t.selected = sel.contains(p.id);
+                t.invalidate();
+                updateBottom();
+            } else { // 사진을 누르면 크게 보기 (거기서도 고를 수 있음)
+                List<Photo> all = photos();
+                ViewerActivity.openPick(this, all, all.indexOf(p), sel);
+            }
+        });
+        t.setOnLongClickListener(v -> {
             if (sel.contains(p.id)) sel.remove(p.id); else sel.add(p.id);
             t.selected = sel.contains(p.id);
             t.invalidate();
             updateBottom();
-        });
-        t.setOnLongClickListener(v -> {
-            startActivity(new Intent(this, ViewerActivity.class).putExtra("id", p.id));
             return true;
         });
     }

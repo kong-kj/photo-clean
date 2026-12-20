@@ -32,6 +32,16 @@ public class ThumbView extends ImageView {
         setBackgroundColor(0xFF22252D);
     }
 
+    float lastX, lastY;
+
+    @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+        if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) { lastX = e.getX(); lastY = e.getY(); }
+        return super.onTouchEvent(e);
+    }
+
+    /** 방금 누른 곳이 오른쪽 위 동그라미 근처인지 */
+    public boolean hitCheck() { return lastX > getWidth() * 0.55f && lastY < getHeight() * 0.45f; }
+
     @Override protected void onMeasure(int w, int h) {
         super.onMeasure(w, w);
         setMeasuredDimension(getMeasuredWidth(), getMeasuredWidth());
