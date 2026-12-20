@@ -75,7 +75,7 @@ public class Docs {
         Matcher em = EMAIL.matcher(t);
         Matcher mm = MOBILE.matcher(t);
         boolean hasEmail = em.find(), hasMobile = mm.find();
-        if ((hasEmail || hasMobile) && p.textChars < 300) {
+        if ((hasEmail || hasMobile) && p.textChars < 300 && p.textChars >= 15 && p.faceCount == 0) {
             i.type = CARD;
             if (hasMobile) i.phone = mm.group().replaceAll("[ .]", "-");
             else {

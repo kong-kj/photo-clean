@@ -26,17 +26,19 @@ public class Photo {
     public float[][] embs = new float[0][];   // 비교에 쓸 얼굴의 특징값
     public float[][] boxes = new float[0][];  // 그 얼굴 위치 (0~1 비율: left, top, right, bottom)
     public int textChars, textLines;
+    public float textArea = -1;   // 글자가 차지하는 면적 비율 (-1 = 아직 모름)
     public String text = "";
 
-    /** 문서: 글자가 많고 사람이 (거의) 안 나온 사진. 신분증·명함처럼 얼굴이 작고 글자가 아주 많으면 문서로 봄 */
+    /** 문서: 글자가 사진을 꽉 채우고 사람이 (거의) 안 나온 사진. 간판·메뉴판이 찍힌 풍경 사진은 빼려고 글자 면적을 봄 */
     public boolean isDoc() {
         if (!ml) return false;
+        float area = textArea < 0 ? 0.25f : textArea; // 아직 면적을 안 쟀으면 예전 방식
         if (faceCount > 0) {
             float big = 0;
             for (float[] b : boxes) big = Math.max(big, b[2] - b[0]);
-            return faceCount == 1 && big < 0.2f && textChars >= 150 && textLines >= 6;
+            return faceCount == 1 && big < 0.15f && textChars >= 150 && area >= 0.2f; // 신분증·명함 등
         }
-        return textChars >= 120 || (textChars >= 60 && textLines >= 4);
+        return (textChars >= 40 && textLines >= 3 && area >= 0.18f) || (textChars >= 150 && area >= 0.12f);
     }
 
     public Uri uri() {

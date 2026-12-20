@@ -19,8 +19,12 @@ import java.util.Set;
 
 /** 얼굴을 사람별로 묶고, 이름·합치기·"이 사람 아님"을 기억 */
 public class People {
-    /** 같은 사람으로 볼 얼굴 닮음 정도 (코사인 유사도). OpenCV 권장 0.363보다 조금 엄격하게 */
-    static final float SAME = 0.42f;
+    /** 같은 사람으로 붙일 기준 (사람 평균 얼굴과의 코사인 유사도). 엄격하게 해서 섞이지 않게 */
+    static final float SAME = 0.47f;
+    /** 두 사람의 평균 얼굴이 이만큼 닮으면 같은 사람으로 합침 (나뉜 것 다시 합치기) */
+    static final float MERGE = 0.56f;
+    /** 이보다 작은 얼굴(사진 폭 대비)은 묶을 때 안 씀 */
+    static final float MIN_FACE = 0.05f;
     /** 목록에 보여줄 최소 사진 수 (이름 붙인 사람은 항상 보임) */
     static final int MIN_PHOTOS = 3;
 
@@ -85,6 +89,8 @@ public class People {
             if (!p.ml) continue;
             for (int i = 0; i < p.embs.length; i++) {
                 Face f = new Face(p, i);
+                float[] bx = f.box();
+                if (bx[2] - bx[0] < MIN_FACE) continue; // 작은 얼굴은 빼고
                 Integer pid = assign.get(f.key());
                 if (pid == null) fresh.add(f);
                 else if (pid >= 0) person(pid).add(f);
@@ -104,10 +110,11 @@ public class People {
                 best = person(nextId++);
                 pool.add(best);
             }
-            android.util.Log.i("photoclean", "face " + f.photo.name + "#" + f.idx + " -> person " + best.id + " sim=" + bs);
             best.add(f);
             assign.put(f.key(), best.id);
         }
+        mergeSimilar();
+        if (pendingNames != null) { carryNames(); pendingNames = null; pendingAssign = null; }
         List<Person> l = new ArrayList<>();
         for (Person p : byId.values()) {
             if (p.photoIds.size() >= MIN_PHOTOS || !p.name.isEmpty()) l.add(p);
@@ -118,6 +125,64 @@ public class People {
         });
         list = l;
         save(c);
+    }
+
+    /** 평균 얼굴이 아주 닮은 사람끼리 합침 (이름이 서로 다르면 안 합침) */
+    static void mergeSimilar() {
+        List<Person> ps = new ArrayList<>();
+        for (Person p : byId.values()) if (p.faces.size() >= 2) ps.add(p);
+        ps.sort((a, b) -> b.faces.size() - a.faces.size());
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            outer:
+            for (int i = 0; i < ps.size(); i++) {
+                Person a = ps.get(i);
+                for (int j = i + 1; j < ps.size(); j++) {
+                    Person b = ps.get(j);
+                    if (!a.name.isEmpty() && !b.name.isEmpty() && !a.name.equals(b.name)) continue;
+                    if (centroidSim(a, b) < MERGE) continue;
+                    for (Face f : b.faces) { a.add(f); assign.put(f.key(), a.id); }
+                    if (a.name.isEmpty() && !b.name.isEmpty()) { a.name = b.name; names.put(a.id, b.name); }
+                    names.remove(b.id);
+                    byId.remove(b.id);
+                    ps.remove(j);
+                    changed = true;
+                    break outer;
+                }
+            }
+        }
+    }
+
+    static float centroidSim(Person a, Person b) {
+        if (a.norm == 0 || b.norm == 0) return -1;
+        float d = 0;
+        for (int i = 0; i < a.sum.length; i++) d += a.sum[i] * b.sum[i];
+        return d / (a.norm * b.norm);
+    }
+
+    // 묶는 방식을 바꿔 처음부터 다시 묶을 때, 예전에 붙인 이름을 새 사람에게 옮김
+    static Map<Long, Integer> pendingAssign;
+    static Map<Integer, String> pendingNames;
+
+    static void carryNames() {
+        for (Map.Entry<Integer, String> e : pendingNames.entrySet()) {
+            Map<Integer, Integer> votes = new HashMap<>();
+            int total = 0;
+            for (Map.Entry<Long, Integer> a : pendingAssign.entrySet()) {
+                if (!a.getValue().equals(e.getKey())) continue;
+                total++;
+                Integer now = assign.get(a.getKey());
+                if (now != null && now >= 0) votes.merge(now, 1, Integer::sum);
+            }
+            int bestId = -1, bestV = 0;
+            for (Map.Entry<Integer, Integer> v : votes.entrySet()) if (v.getValue() > bestV) { bestV = v.getValue(); bestId = v.getKey(); }
+            Person p = byId.get(bestId);
+            if (p != null && p.name.isEmpty() && bestV * 2 >= Math.max(1, total)) {
+                p.name = e.getValue();
+                names.put(p.id, e.getValue());
+            }
+        }
     }
 
     static Person person(int id) {
@@ -186,19 +251,31 @@ public class People {
         File f = file(c);
         if (!f.exists()) return;
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f)))) {
-            if (in.readInt() != 2) return; // 모델이 바뀌면 처음부터 다시 묶음
-            nextId = in.readInt();
+            int ver = in.readInt();
+            if (ver != 2 && ver != 3) return;
+            int nid = in.readInt();
+            Map<Integer, String> nm = new HashMap<>();
             int nn = in.readInt();
-            for (int i = 0; i < nn; i++) names.put(in.readInt(), in.readUTF());
+            for (int i = 0; i < nn; i++) nm.put(in.readInt(), in.readUTF());
+            Map<Long, Integer> as = new HashMap<>();
             int na = in.readInt();
-            for (int i = 0; i < na; i++) assign.put(in.readLong(), in.readInt());
+            for (int i = 0; i < na; i++) as.put(in.readLong(), in.readInt());
+            if (ver == 3) {
+                nextId = nid; names.putAll(nm); assign.putAll(as);
+            } else {
+                // 묶는 방식이 바뀌어 처음부터 다시 묶음. "이 사람 아님"과 이름은 이어받음
+                nextId = nid;
+                for (Map.Entry<Long, Integer> e : as.entrySet()) if (e.getValue() < 0) assign.put(e.getKey(), -1);
+                pendingAssign = as;
+                pendingNames = nm;
+            }
         } catch (Exception ignored) { }
     }
 
     static void save(Context c) {
         File tmp = new File(c.getFilesDir(), "people.tmp");
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
-            out.writeInt(2);
+            out.writeInt(3);
             out.writeInt(nextId);
             out.writeInt(names.size());
             for (Map.Entry<Integer, String> e : names.entrySet()) { out.writeInt(e.getKey()); out.writeUTF(e.getValue()); }

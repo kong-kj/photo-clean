@@ -106,11 +106,13 @@ public class Ml {
                 Rect r = f.getBoundingBox();
                 int side = Math.max(r.width(), r.height());
                 String why = null;
-                if (side < 40) why = "small " + side + " of " + w + "x" + h;
-                else if (Math.abs(f.getHeadEulerAngleY()) > 45) why = "side " + f.getHeadEulerAngleY();
+                if (side < 64) why = "small " + side + " of " + w + "x" + h;            // 작은 얼굴은 잘못 묶이기 쉬움
+                else if (Math.abs(f.getHeadEulerAngleY()) > 30) why = "side " + f.getHeadEulerAngleY();
                 if (why != null) { android.util.Log.i("photoclean", "skip face: " + why); continue; }
                 Bitmap in = alignedCrop(b, f, side);
                 if (in == null) continue;
+                float q = faceSharp(in);
+                if (q < 12) { android.util.Log.i("photoclean", "skip face: blur " + q); in.recycle(); continue; } // 흐린 얼굴
                 embs.add(embed(in));
                 in.recycle();
                 int cx = r.centerX(), cy = r.centerY(), half = side / 2;
@@ -127,12 +129,11 @@ public class Ml {
             if (!portrait) {
                 Text t = Tasks.await(ocr.process(img));
                 String s = t.getText();
-                int lines = 0;
-                for (Text.TextBlock bl : t.getTextBlocks()) lines += bl.getLines().size();
-                p.textLines = lines;
+                p.textLines = lines(t);
+                p.textArea = area(t, w, h);
                 p.textChars = s.replaceAll("\\s", "").length();
                 p.text = s.length() > TEXT_MAX ? s.substring(0, TEXT_MAX) : s;
-            }
+            } else p.textArea = 0;
             p.ml = true;
             android.util.Log.i("photoclean", p.name + " faces=" + p.faceCount + " kept=" + p.embs.length + " text=" + p.textChars);
         } catch (Throwable e) {
@@ -180,7 +181,43 @@ public class Ml {
     /** SFace: RGB 0~255, [1,3,112,112] → 128개 특징값 */
     /** 예전 버전에서 400자에서 잘린 문서만 글자를 다시 읽음 (얼굴 분석은 그대로) */
     public static boolean needsReocr(Photo p) {
-        return p.ml && p.text != null && p.text.length() == OLD_TEXT_MAX;
+        return p.ml && p.text != null && (p.text.length() == OLD_TEXT_MAX || (p.textArea < 0 && p.textChars >= 30));
+    }
+
+    static int lines(Text t) {
+        int n = 0;
+        for (Text.TextBlock bl : t.getTextBlocks()) n += bl.getLines().size();
+        return n;
+    }
+
+    /** 글자 줄들이 사진에서 차지하는 면적 비율 (문서는 크고, 간판·메뉴판이 찍힌 사진은 작음) */
+    static float area(Text t, int w, int h) {
+        double a = 0;
+        for (Text.TextBlock bl : t.getTextBlocks()) {
+            for (Text.Line ln : bl.getLines()) {
+                Rect r = ln.getBoundingBox();
+                if (r != null) a += (double) r.width() * r.height();
+            }
+        }
+        return (float) Math.min(1, a / Math.max(1.0, (double) w * h));
+    }
+
+    /** 얼굴 사진의 선명도 (라플라시안 분산) */
+    static float faceSharp(Bitmap face) {
+        int n = face.getWidth();
+        int[] px = new int[n * n];
+        face.getPixels(px, 0, n, 0, 0, n, n);
+        int[] g = new int[px.length];
+        for (int i = 0; i < px.length; i++) g[i] = Scanner.gray(px[i]);
+        double s = 0, s2 = 0;
+        int c = 0;
+        for (int y = 1; y < n - 1; y++) for (int x = 1; x < n - 1; x++) {
+            int i = y * n + x;
+            int l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - n] - g[i + n];
+            s += l; s2 += (double) l * l; c++;
+        }
+        double m = s / c;
+        return (float) (s2 / c - m * m);
     }
 
     public static void reocr(ContentResolver cr, Photo p) {
@@ -196,6 +233,9 @@ public class Ml {
             Text t = Tasks.await(ocr.process(InputImage.fromBitmap(b, 0)));
             String s = t.getText();
             p.text = s.length() > TEXT_MAX ? s.substring(0, TEXT_MAX) : s;
+            p.textLines = lines(t);
+            p.textArea = area(t, b.getWidth(), b.getHeight());
+            p.textChars = s.replaceAll("\\s", "").length();
             if (p.text.length() == OLD_TEXT_MAX) p.text = p.text + " ";
         } catch (Throwable e) {
             android.util.Log.e("photoclean", "reocr", e);
@@ -231,7 +271,7 @@ public class Ml {
     }
 
     // ---- 결과 저장 (다음 검사 때 다시 안 함) ----
-    static final int VER = 2; // 2: SFace 모델
+    static final int VER = 3; // 2: SFace 모델, 3: 글자 면적 추가
 
     static File file(Context c) { return new File(c.getFilesDir(), "ml.bin"); }
 
@@ -242,7 +282,8 @@ public class Ml {
         File f = file(c);
         if (!f.exists()) return;
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f), 1 << 16))) {
-            if (in.readInt() != VER) return;
+            int ver = in.readInt();
+            if (ver != VER && ver != 2) return;
             int n = in.readInt();
             for (int i = 0; i < n; i++) {
                 long id = in.readLong(), mod = in.readLong();
@@ -255,11 +296,12 @@ public class Ml {
                     for (int j = 0; j < DIM; j++) embs[k][j] = in.readFloat();
                 }
                 int tc = in.readInt(), tl = in.readInt();
+                float ta = ver >= 3 ? in.readFloat() : -1;
                 String text = in.readUTF();
                 Photo p = m.get(id);
                 if (p == null || p.modified != mod) continue;
                 p.ml = true; p.faceCount = fc; p.embs = embs; p.boxes = boxes;
-                p.textChars = tc; p.textLines = tl; p.text = text;
+                p.textChars = tc; p.textLines = tl; p.text = text; p.textArea = ta;
             }
         } catch (Exception ignored) { }
     }
@@ -279,6 +321,7 @@ public class Ml {
                     for (float v : p.embs[k]) out.writeFloat(v);
                 }
                 out.writeInt(p.textChars); out.writeInt(p.textLines);
+                out.writeFloat(p.textArea);
                 out.writeUTF(p.text == null ? "" : p.text);
             }
         } catch (Exception e) {

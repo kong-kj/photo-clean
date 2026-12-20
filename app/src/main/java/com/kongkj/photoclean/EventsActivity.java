@@ -38,13 +38,13 @@ public class EventsActivity extends Activity {
         head.setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8));
         root.addView(head);
         ui.gradientTitle(head, "모임·여행", 26);
-        sub = ui.body(head, "사진을 찍은 시간으로 모임·여행을 묶었어요. 누르면 사람별로 나눠서 보낼 수 있어요.");
+        sub = ui.body(head, "✈️ 여행: 평소 찍는 곳에서 40km 넘게 떨어진 곳에서 찍은 사진\n👥 모임: 짧은 시간에 몰아 찍고 사람이 여럿 나온 사진\n누르면 사람별로 나눠서 보낼 수 있어요.");
         ListView lv = new ListView(this);
         lv.setDivider(null);
         lv.setSelector(new android.graphics.drawable.ColorDrawable(0));
         adapter = new Adapter();
         lv.setAdapter(adapter);
-        TextView empty = ui.body(null, "8장 이상 몰아서 찍은 모임이 아직 없어요.");
+        TextView empty = ui.body(null, "아직 여행이나 모임으로 묶을 사진이 없어요.\n여행은 사진에 위치 정보가 있어야 찾을 수 있어요.");
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(ui.dp(20), ui.dp(50), ui.dp(20), 0);
         lv.setEmptyView(empty);
@@ -95,7 +95,7 @@ public class EventsActivity extends Activity {
             row.addView(tv, new LinearLayout.LayoutParams(ui.dp(84), ui.dp(84)));
             LinearLayout mid = ui.column();
             mid.setPadding(ui.dp(14), 0, 0, 0);
-            TextView t = ui.text(mid, title(e), 16.5f, Ui.TEXT);
+            TextView t = ui.text(mid, (e.trip ? "✈️ " : "👥 ") + title(e), 16.5f, Ui.TEXT);
             t.setTypeface(Typeface.DEFAULT_BOLD);
             if (!e.place.isEmpty()) ui.text(mid, "📍 " + e.place, 13.5f, Ui.ACC_L);
             int np = 0;
