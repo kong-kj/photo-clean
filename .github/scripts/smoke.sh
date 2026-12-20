@@ -98,9 +98,9 @@ show() {
   echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
 }
 show "첫 화면"
-adb shell input tap 267 625; sleep 4; adb exec-out screencap -p > out/1-clean.png; show "정리 탭"
-adb shell input swipe 160 560 160 150 600; sleep 2; adb exec-out screencap -p > out/2-clean2.png
-adb shell input swipe 160 560 160 150 600; sleep 2; adb exec-out screencap -p > out/3-clean3.png
-adb shell input tap 160 625; sleep 4; adb exec-out screencap -p > out/4-albums.png; show "앨범 탭"
+adb exec-out screencap -p > out/1-main.png
+adb shell input tap 160 625; sleep 3; adb shell input tap 53 625; sleep 3
+adb shell input tap 40 110; sleep 4; adb exec-out screencap -p > out/2-shortcut.png; show "바로가기 누른 뒤"
+adb shell input keyevent KEYCODE_BACK; sleep 3; adb exec-out screencap -p > out/3-main-after.png
 adb logcat -d | grep -E "FATAL EXCEPTION" -A 30 && exit 1
 exit 0
