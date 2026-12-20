@@ -1,0 +1,16 @@
+사진싹에 쓰인 오픈소스
+
+■ SFace 얼굴 인식 모델 (OpenCV Zoo, face_recognition_sface_2021dec)
+  Copyright OpenCV / OpenCV Zoo authors, contributed by Yaoyao Zhong
+  Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface
+
+■ ONNX Runtime
+  Copyright (c) Microsoft Corporation
+  MIT License — https://github.com/microsoft/onnxruntime/blob/main/LICENSE
+
+■ Google ML Kit (얼굴 찾기, 한국어 글자 인식)
+  ML Kit 이용약관 — https://developers.google.com/ml-kit/terms
+
+■ 대한민국 시·도 경계 (통계청, 2013) — southkorea-maps 프로젝트 가공본
+  https://github.com/southkorea/southkorea-maps (KOSTAT 데이터: 자유 이용·변형 가능)

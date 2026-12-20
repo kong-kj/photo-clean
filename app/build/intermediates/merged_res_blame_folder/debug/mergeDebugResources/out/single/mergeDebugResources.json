@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "com.kongkj.photoclean.app-debug-22:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.kongkj.photoclean.app-main-24:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.kongkj.photoclean.app-debug-22:/drawable_ic_launcher_bg.xml.flat",
+        "source": "com.kongkj.photoclean.app-main-24:/drawable/ic_launcher_bg.xml"
+    },
+    {
+        "merged": "com.kongkj.photoclean.app-debug-22:/drawable_ic_launcher_fg.xml.flat",
+        "source": "com.kongkj.photoclean.app-main-24:/drawable/ic_launcher_fg.xml"
+    },
+    {
+        "merged": "com.kongkj.photoclean.app-debug-22:/xml_data_extraction_rules.xml.flat",
+        "source": "com.kongkj.photoclean.app-main-24:/xml/data_extraction_rules.xml"
+    }
+]

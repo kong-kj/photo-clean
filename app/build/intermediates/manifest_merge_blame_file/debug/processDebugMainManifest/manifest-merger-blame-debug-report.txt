@@ -1,0 +1,316 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.kongkj.sajinssak"
+4    android:versionCode="2"
+5    android:versionName="0.2.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="30"
+9        android:targetSdkVersion="36" />
+10
+11    <!-- 화면을 꺼도 계속 검사 -->
+12    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+12-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:10:5-77
+12-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:10:22-74
+13    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+13-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:11:5-87
+13-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:11:22-84
+14    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+14-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:12:5-77
+14-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:12:22-74
+15
+16    <!-- 지도 앱 열기 (안드로이드 11+ 패키지 공개 범위) -->
+17    <queries>
+17-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:15:5-20:15
+18        <intent>
+18-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:16:9-19:18
+19            <action android:name="android.intent.action.VIEW" />
+19-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:17:13-65
+19-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:17:21-62
+20
+21            <data android:scheme="geo" />
+21-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:18:13-42
+21-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:18:19-39
+22        </intent>
+23    </queries>
+24
+25    <!-- 사진 읽기 (안드로이드 13+ / 12 이하) -->
+26    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+26-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:23:5-76
+26-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:23:22-73
+27    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+27-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:24:5-75
+27-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:24:22-72
+28    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+28-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:25:5-90
+28-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:25:22-87
+29    <uses-permission
+29-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:26:5-28:38
+30        android:name="android.permission.READ_EXTERNAL_STORAGE"
+30-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:27:9-64
+31        android:maxSdkVersion="32" />
+31-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:28:9-35
+32    <!-- 장소별 정리용: 사진에 저장된 위치 읽기 -->
+33    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+33-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:30:5-80
+33-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:30:22-77
+34
+35    <permission
+35-->[androidx.core:core:1.9.0] /home/runner/.gradle/caches/8.14.3/transforms/8a0cb4338c4bc6dd66aa40bdd744eb92/transformed/core-1.9.0/AndroidManifest.xml:22:5-24:47
+36        android:name="com.kongkj.sajinssak.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+36-->[androidx.core:core:1.9.0] /home/runner/.gradle/caches/8.14.3/transforms/8a0cb4338c4bc6dd66aa40bdd744eb92/transformed/core-1.9.0/AndroidManifest.xml:23:9-81
+37        android:protectionLevel="signature" />
+37-->[androidx.core:core:1.9.0] /home/runner/.gradle/caches/8.14.3/transforms/8a0cb4338c4bc6dd66aa40bdd744eb92/transformed/core-1.9.0/AndroidManifest.xml:24:9-44
+38
+39    <uses-permission android:name="com.kongkj.sajinssak.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+39-->[androidx.core:core:1.9.0] /home/runner/.gradle/caches/8.14.3/transforms/8a0cb4338c4bc6dd66aa40bdd744eb92/transformed/core-1.9.0/AndroidManifest.xml:26:5-97
+39-->[androidx.core:core:1.9.0] /home/runner/.gradle/caches/8.14.3/transforms/8a0cb4338c4bc6dd66aa40bdd744eb92/transformed/core-1.9.0/AndroidManifest.xml:26:22-94
+40
+41    <application
+41-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:32:5-75:19
+42        android:allowBackup="false"
+42-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:36:9-36
+43        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+43-->[androidx.core:core:1.9.0] /home/runner/.gradle/caches/8.14.3/transforms/8a0cb4338c4bc6dd66aa40bdd744eb92/transformed/core-1.9.0/AndroidManifest.xml:28:18-86
+44        android:dataExtractionRules="@xml/data_extraction_rules"
+44-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:38:9-65
+45        android:debuggable="true"
+46        android:extractNativeLibs="false"
+47        android:fullBackupContent="false"
+47-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:37:9-42
+48        android:icon="@mipmap/ic_launcher"
+48-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:34:9-43
+49        android:label="@string/app_name"
+49-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:33:9-41
+50        android:roundIcon="@mipmap/ic_launcher"
+50-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:35:9-48
+51        android:theme="@android:style/Theme.Material.NoActionBar" >
+51-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:39:9-66
+52        <activity
+52-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:41:9-48:20
+53            android:name="com.kongkj.photoclean.MainActivity"
+53-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:42:13-41
+54            android:exported="true" >
+54-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:43:13-36
+55            <intent-filter>
+55-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:44:13-47:29
+56                <action android:name="android.intent.action.MAIN" />
+56-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:45:17-69
+56-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:45:25-66
+57
+58                <category android:name="android.intent.category.LAUNCHER" />
+58-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:46:17-77
+58-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:46:27-74
+59            </intent-filter>
+60        </activity>
+61        <activity
+61-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:49:9-77
+62            android:name="com.kongkj.photoclean.ReviewActivity"
+62-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:49:19-49
+63            android:exported="false" />
+63-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:49:50-74
+64        <activity
+64-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:50:9-79
+65            android:name="com.kongkj.photoclean.OrganizeActivity"
+65-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:50:19-51
+66            android:exported="false" />
+66-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:50:52-76
+67        <activity
+67-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:51:9-77
+68            android:name="com.kongkj.photoclean.ViewerActivity"
+68-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:51:19-49
+69            android:exported="false" />
+69-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:51:50-74
+70        <activity
+70-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:52:9-77
+71            android:name="com.kongkj.photoclean.PeopleActivity"
+71-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:52:19-49
+72            android:exported="false" />
+72-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:52:50-74
+73        <activity
+73-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:53:9-77
+74            android:name="com.kongkj.photoclean.AlbumsActivity"
+74-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:53:19-49
+75            android:exported="false" />
+75-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:53:50-74
+76        <activity
+76-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:54:9-77
+77            android:name="com.kongkj.photoclean.EventsActivity"
+77-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:54:19-49
+78            android:exported="false" />
+78-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:54:50-74
+79        <activity
+79-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:55:9-76
+80            android:name="com.kongkj.photoclean.EventActivity"
+80-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:55:19-48
+81            android:exported="false" />
+81-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:55:49-73
+82        <activity
+82-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:56:9-77
+83            android:name="com.kongkj.photoclean.GrowthActivity"
+83-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:56:19-49
+84            android:exported="false" />
+84-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:56:50-74
+85        <activity
+85-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:57:9-74
+86            android:name="com.kongkj.photoclean.MapActivity"
+86-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:57:19-46
+87            android:exported="false" />
+87-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:57:47-71
+88        <activity
+88-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:58:9-121
+89            android:name="com.kongkj.photoclean.ExpenseActivity"
+89-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:58:19-50
+90            android:exported="false"
+90-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:58:51-75
+91            android:windowSoftInputMode="adjustResize" />
+91-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:58:76-118
+92        <activity
+92-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:59:9-77
+93            android:name="com.kongkj.photoclean.PersonActivity"
+93-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:59:19-49
+94            android:exported="false" />
+94-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:59:50-74
+95        <activity
+95-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:60:9-63:58
+96            android:name="com.kongkj.photoclean.GridActivity"
+96-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:61:13-41
+97            android:exported="false"
+97-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:62:13-37
+98            android:windowSoftInputMode="adjustResize" />
+98-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:63:13-55
+99
+100        <provider
+100-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:65:9-69:50
+101            android:name="com.kongkj.photoclean.SafeProvider"
+101-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:66:13-41
+102            android:authorities="com.kongkj.sajinssak.safe"
+102-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:67:13-60
+103            android:exported="false"
+103-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:68:13-37
+104            android:grantUriPermissions="true" />
+104-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:69:13-47
+105
+106        <service
+106-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:71:9-74:56
+107            android:name="com.kongkj.photoclean.ScanService"
+107-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:72:13-40
+108            android:exported="false"
+108-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:73:13-37
+109            android:foregroundServiceType="dataSync" />
+109-->/home/runner/work/photo-clean/photo-clean/app/src/main/AndroidManifest.xml:74:13-53
+110        <service
+110-->[com.google.android.gms:play-services-mlkit-face-detection:17.1.0] /home/runner/.gradle/caches/8.14.3/transforms/16156302a992d114e4423182cc085a5e/transformed/play-services-mlkit-face-detection-17.1.0/AndroidManifest.xml:9:9-15:19
+111            android:name="com.google.mlkit.common.internal.MlKitComponentDiscoveryService"
+111-->[com.google.android.gms:play-services-mlkit-face-detection:17.1.0] /home/runner/.gradle/caches/8.14.3/transforms/16156302a992d114e4423182cc085a5e/transformed/play-services-mlkit-face-detection-17.1.0/AndroidManifest.xml:10:13-91
+112            android:directBootAware="true"
+112-->[com.google.mlkit:common:18.11.0] /home/runner/.gradle/caches/8.14.3/transforms/d626e0cb6e12b0bfa2494d6a26117d6a/transformed/common-18.11.0/AndroidManifest.xml:17:13-43
+113            android:exported="false" >
+113-->[com.google.android.gms:play-services-mlkit-face-detection:17.1.0] /home/runner/.gradle/caches/8.14.3/transforms/16156302a992d114e4423182cc085a5e/transformed/play-services-mlkit-face-detection-17.1.0/AndroidManifest.xml:11:13-37
+114            <meta-data
+114-->[com.google.android.gms:play-services-mlkit-face-detection:17.1.0] /home/runner/.gradle/caches/8.14.3/transforms/16156302a992d114e4423182cc085a5e/transformed/play-services-mlkit-face-detection-17.1.0/AndroidManifest.xml:12:13-14:85
+115                android:name="com.google.firebase.components:com.google.mlkit.vision.face.internal.FaceRegistrar"
+115-->[com.google.android.gms:play-services-mlkit-face-detection:17.1.0] /home/runner/.gradle/caches/8.14.3/transforms/16156302a992d114e4423182cc085a5e/transformed/play-services-mlkit-face-detection-17.1.0/AndroidManifest.xml:13:17-114
+116                android:value="com.google.firebase.components.ComponentRegistrar" />
+116-->[com.google.android.gms:play-services-mlkit-face-detection:17.1.0] /home/runner/.gradle/caches/8.14.3/transforms/16156302a992d114e4423182cc085a5e/transformed/play-services-mlkit-face-detection-17.1.0/AndroidManifest.xml:14:17-82
+117            <meta-data
+117-->[com.google.android.gms:play-services-mlkit-text-recognition-common:19.1.0] /home/runner/.gradle/caches/8.14.3/transforms/7a8b92b97b91630c9ac52490b694f9d3/transformed/play-services-mlkit-text-recognition-common-19.1.0/AndroidManifest.xml:12:13-14:85
+118                android:name="com.google.firebase.components:com.google.mlkit.vision.text.internal.TextRegistrar"
+118-->[com.google.android.gms:play-services-mlkit-text-recognition-common:19.1.0] /home/runner/.gradle/caches/8.14.3/transforms/7a8b92b97b91630c9ac52490b694f9d3/transformed/play-services-mlkit-text-recognition-common-19.1.0/AndroidManifest.xml:13:17-114
+119                android:value="com.google.firebase.components.ComponentRegistrar" />
+119-->[com.google.android.gms:play-services-mlkit-text-recognition-common:19.1.0] /home/runner/.gradle/caches/8.14.3/transforms/7a8b92b97b91630c9ac52490b694f9d3/transformed/play-services-mlkit-text-recognition-common-19.1.0/AndroidManifest.xml:14:17-82
+120            <meta-data
+120-->[com.google.mlkit:vision-common:17.3.0] /home/runner/.gradle/caches/8.14.3/transforms/e964d5615c7a08d4b6d640e2da0c1437/transformed/vision-common-17.3.0/AndroidManifest.xml:12:13-14:85
+121                android:name="com.google.firebase.components:com.google.mlkit.vision.common.internal.VisionCommonRegistrar"
+121-->[com.google.mlkit:vision-common:17.3.0] /home/runner/.gradle/caches/8.14.3/transforms/e964d5615c7a08d4b6d640e2da0c1437/transformed/vision-common-17.3.0/AndroidManifest.xml:13:17-124
+122                android:value="com.google.firebase.components.ComponentRegistrar" />
+122-->[com.google.mlkit:vision-common:17.3.0] /home/runner/.gradle/caches/8.14.3/transforms/e964d5615c7a08d4b6d640e2da0c1437/transformed/vision-common-17.3.0/AndroidManifest.xml:14:17-82
+123            <meta-data
+123-->[com.google.mlkit:common:18.11.0] /home/runner/.gradle/caches/8.14.3/transforms/d626e0cb6e12b0bfa2494d6a26117d6a/transformed/common-18.11.0/AndroidManifest.xml:20:13-22:85
+124                android:name="com.google.firebase.components:com.google.mlkit.common.internal.CommonComponentRegistrar"
+124-->[com.google.mlkit:common:18.11.0] /home/runner/.gradle/caches/8.14.3/transforms/d626e0cb6e12b0bfa2494d6a26117d6a/transformed/common-18.11.0/AndroidManifest.xml:21:17-120
+125                android:value="com.google.firebase.components.ComponentRegistrar" />
+125-->[com.google.mlkit:common:18.11.0] /home/runner/.gradle/caches/8.14.3/transforms/d626e0cb6e12b0bfa2494d6a26117d6a/transformed/common-18.11.0/AndroidManifest.xml:22:17-82
+126        </service>
+127
+128        <provider
+128-->[com.google.mlkit:common:18.11.0] /home/runner/.gradle/caches/8.14.3/transforms/d626e0cb6e12b0bfa2494d6a26117d6a/transformed/common-18.11.0/AndroidManifest.xml:9:9-13:38
+129            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+129-->[com.google.mlkit:common:18.11.0] /home/runner/.gradle/caches/8.14.3/transforms/d626e0cb6e12b0bfa2494d6a26117d6a/transformed/common-18.11.0/AndroidManifest.xml:10:13-78
+130            android:authorities="com.kongkj.sajinssak.mlkitinitprovider"
+130-->[com.google.mlkit:common:18.11.0] /home/runner/.gradle/caches/8.14.3/transforms/d626e0cb6e12b0bfa2494d6a26117d6a/transformed/common-18.11.0/AndroidManifest.xml:11:13-69
+131            android:exported="false"
+131-->[com.google.mlkit:common:18.11.0] /home/runner/.gradle/caches/8.14.3/transforms/d626e0cb6e12b0bfa2494d6a26117d6a/transformed/common-18.11.0/AndroidManifest.xml:12:13-37
+132            android:initOrder="99" />
+132-->[com.google.mlkit:common:18.11.0] /home/runner/.gradle/caches/8.14.3/transforms/d626e0cb6e12b0bfa2494d6a26117d6a/transformed/common-18.11.0/AndroidManifest.xml:13:13-35
+133
+134        <service
+134-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /home/runner/.gradle/caches/8.14.3/transforms/9143e7f0d3fef2dace796efe407c88ce/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:29:9-35:19
+135            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+135-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /home/runner/.gradle/caches/8.14.3/transforms/9143e7f0d3fef2dace796efe407c88ce/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:30:13-103
+136            android:exported="false" >
+136-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /home/runner/.gradle/caches/8.14.3/transforms/9143e7f0d3fef2dace796efe407c88ce/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:31:13-37
+137            <meta-data
+137-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /home/runner/.gradle/caches/8.14.3/transforms/9143e7f0d3fef2dace796efe407c88ce/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:32:13-34:39
+138                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+138-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /home/runner/.gradle/caches/8.14.3/transforms/9143e7f0d3fef2dace796efe407c88ce/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:33:17-94
+139                android:value="cct" />
+139-->[com.google.android.datatransport:transport-backend-cct:2.3.3] /home/runner/.gradle/caches/8.14.3/transforms/9143e7f0d3fef2dace796efe407c88ce/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:34:17-36
+140        </service>
+141        <service
+141-->[com.google.android.datatransport:transport-runtime:2.2.6] /home/runner/.gradle/caches/8.14.3/transforms/a4bdc960548116d42b2cb23bf96fcee1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:26:9-30:19
+142            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+142-->[com.google.android.datatransport:transport-runtime:2.2.6] /home/runner/.gradle/caches/8.14.3/transforms/a4bdc960548116d42b2cb23bf96fcee1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:27:13-117
+143            android:exported="false"
+143-->[com.google.android.datatransport:transport-runtime:2.2.6] /home/runner/.gradle/caches/8.14.3/transforms/a4bdc960548116d42b2cb23bf96fcee1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:28:13-37
+144            android:permission="android.permission.BIND_JOB_SERVICE" >
+144-->[com.google.android.datatransport:transport-runtime:2.2.6] /home/runner/.gradle/caches/8.14.3/transforms/a4bdc960548116d42b2cb23bf96fcee1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:29:13-69
+145        </service>
+146
+147        <receiver
+147-->[com.google.android.datatransport:transport-runtime:2.2.6] /home/runner/.gradle/caches/8.14.3/transforms/a4bdc960548116d42b2cb23bf96fcee1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:32:9-34:40
+148            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+148-->[com.google.android.datatransport:transport-runtime:2.2.6] /home/runner/.gradle/caches/8.14.3/transforms/a4bdc960548116d42b2cb23bf96fcee1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:33:13-132
+149            android:exported="false" />
+149-->[com.google.android.datatransport:transport-runtime:2.2.6] /home/runner/.gradle/caches/8.14.3/transforms/a4bdc960548116d42b2cb23bf96fcee1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:34:13-37
+150
+151        <activity
+151-->[com.google.android.gms:play-services-base:18.5.0] /home/runner/.gradle/caches/8.14.3/transforms/be07298e54c46e167989e32c29f8b113/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:9-173
+152            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+152-->[com.google.android.gms:play-services-base:18.5.0] /home/runner/.gradle/caches/8.14.3/transforms/be07298e54c46e167989e32c29f8b113/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:19-85
+153            android:exported="false"
+153-->[com.google.android.gms:play-services-base:18.5.0] /home/runner/.gradle/caches/8.14.3/transforms/be07298e54c46e167989e32c29f8b113/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:146-170
+154            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+154-->[com.google.android.gms:play-services-base:18.5.0] /home/runner/.gradle/caches/8.14.3/transforms/be07298e54c46e167989e32c29f8b113/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:86-145
+155
+156        <meta-data
+156-->[com.google.android.gms:play-services-basement:18.4.0] /home/runner/.gradle/caches/8.14.3/transforms/8bf288ea501e26268de74da546fc139b/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:9-122
+157            android:name="com.google.android.gms.version"
+157-->[com.google.android.gms:play-services-basement:18.4.0] /home/runner/.gradle/caches/8.14.3/transforms/8bf288ea501e26268de74da546fc139b/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:20-65
+158            android:value="@integer/google_play_services_version" />
+158-->[com.google.android.gms:play-services-basement:18.4.0] /home/runner/.gradle/caches/8.14.3/transforms/8bf288ea501e26268de74da546fc139b/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:66-119
+159
+160        <provider
+160-->[androidx.emoji2:emoji2:1.2.0] /home/runner/.gradle/caches/8.14.3/transforms/911891aa73188691e35341bdef349787/transformed/emoji2-1.2.0/AndroidManifest.xml:24:9-32:20
+161            android:name="androidx.startup.InitializationProvider"
+161-->[androidx.emoji2:emoji2:1.2.0] /home/runner/.gradle/caches/8.14.3/transforms/911891aa73188691e35341bdef349787/transformed/emoji2-1.2.0/AndroidManifest.xml:25:13-67
+162            android:authorities="com.kongkj.sajinssak.androidx-startup"
+162-->[androidx.emoji2:emoji2:1.2.0] /home/runner/.gradle/caches/8.14.3/transforms/911891aa73188691e35341bdef349787/transformed/emoji2-1.2.0/AndroidManifest.xml:26:13-68
+163            android:exported="false" >
+163-->[androidx.emoji2:emoji2:1.2.0] /home/runner/.gradle/caches/8.14.3/transforms/911891aa73188691e35341bdef349787/transformed/emoji2-1.2.0/AndroidManifest.xml:27:13-37
+164            <meta-data
+164-->[androidx.emoji2:emoji2:1.2.0] /home/runner/.gradle/caches/8.14.3/transforms/911891aa73188691e35341bdef349787/transformed/emoji2-1.2.0/AndroidManifest.xml:29:13-31:52
+165                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+165-->[androidx.emoji2:emoji2:1.2.0] /home/runner/.gradle/caches/8.14.3/transforms/911891aa73188691e35341bdef349787/transformed/emoji2-1.2.0/AndroidManifest.xml:30:17-75
+166                android:value="androidx.startup" />
+166-->[androidx.emoji2:emoji2:1.2.0] /home/runner/.gradle/caches/8.14.3/transforms/911891aa73188691e35341bdef349787/transformed/emoji2-1.2.0/AndroidManifest.xml:31:17-49
+167            <meta-data
+167-->[androidx.lifecycle:lifecycle-process:2.4.1] /home/runner/.gradle/caches/8.14.3/transforms/81e6d318828178da4c48cf7774865566/transformed/lifecycle-process-2.4.1/AndroidManifest.xml:31:13-33:52
+168                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+168-->[androidx.lifecycle:lifecycle-process:2.4.1] /home/runner/.gradle/caches/8.14.3/transforms/81e6d318828178da4c48cf7774865566/transformed/lifecycle-process-2.4.1/AndroidManifest.xml:32:17-78
+169                android:value="androidx.startup" />
+169-->[androidx.lifecycle:lifecycle-process:2.4.1] /home/runner/.gradle/caches/8.14.3/transforms/81e6d318828178da4c48cf7774865566/transformed/lifecycle-process-2.4.1/AndroidManifest.xml:33:17-49
+170        </provider>
+171    </application>
+172
+173</manifest>
