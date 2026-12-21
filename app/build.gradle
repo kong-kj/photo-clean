@@ -10,11 +10,13 @@ android {
         applicationId "com.kongkj.sajinssak"
         minSdk 30          // 휴지통 보내기(MediaStore.createTrashRequest)가 안드로이드 11부터
         targetSdk 36
-        versionCode 2
-        versionName "0.2.0"
+        versionCode 3
+        versionName "0.3.0"
     }
 
     // fixed: GitHub 시험판(APK)용 — 항상 같은 키라 덮어 설치 가능
+    // upload: 플레이 스토어 업로드용(AAB) — 비밀번호는 GitHub Secrets의 UPLOAD_PASSWORD에만 있음
+    def uploadPw = System.getenv("UPLOAD_PASSWORD")
     signingConfigs {
         fixed {
             storeFile file('photo.keystore')
@@ -22,10 +24,21 @@ android {
             keyAlias 'photo'
             keyPassword 'android'
         }
+        if (uploadPw && file('upload.jks').exists()) {
+            upload {
+                storeFile file('upload.jks')
+                storePassword uploadPw
+                keyAlias 'upload'
+                keyPassword uploadPw
+            }
+        }
     }
     buildTypes {
         debug { signingConfig signingConfigs.fixed }
-        release { minifyEnabled false }
+        release {
+            if (uploadPw && file('upload.jks').exists()) signingConfig signingConfigs.upload
+            minifyEnabled false
+        }
     }
     // 폰용(arm64)과 에뮬레이터용(x86_64) 설치 파일을 따로 만들어 크기를 줄임
     splits {

@@ -26,8 +26,16 @@ jobs:
       - name: 얼굴 비교 모델 받기 (OpenCV Zoo SFace, Apache 2.0)
         run: bash .github/scripts/get-model.sh
 
-      - name: Build
-        run: gradle assembleDebug --no-daemon
+      - name: Build (시험판 APK + 플레이용 AAB)
+        env:
+          UPLOAD_PASSWORD: ${{ secrets.UPLOAD_PASSWORD }}
+        run: |
+          if [ -n "$UPLOAD_PASSWORD" ] && [ -f app/upload.jks ]; then
+            gradle assembleDebug bundleRelease --no-daemon
+          else
+            echo "업로드 키가 아직 없어서 시험판 APK만 만들어요"
+            gradle assembleDebug --no-daemon
+          fi
 
       - name: 인터넷 권한이 없는지 검사 (있으면 빌드 실패)
         run: |
@@ -39,11 +47,19 @@ jobs:
           fi
 
       - name: Rename
-        run: cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk sajinssak.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk sajinssak.apk
+          if [ -f app/build/outputs/bundle/release/app-release.aab ]; then
+            keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | head -4
+            cp app/build/outputs/bundle/release/app-release.aab sajinssak-play.aab
+          fi
 
       - name: 폰에서 바로 받을 수 있게 Release로 올리기
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: 사진싹 ${{ github.run_number }}
-          files: sajinssak.apk
+          files: |
+            sajinssak.apk
+            sajinssak-play.aab
+          fail_on_unmatched_files: false
