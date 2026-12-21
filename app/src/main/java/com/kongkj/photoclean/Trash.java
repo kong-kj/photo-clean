@@ -52,7 +52,7 @@ public class Trash {
             for (Photo p : batch) { ids.add(p.id); bytes += p.size; }
             done.addAll(ids);
             Store.remove(ids);
-            People.build(a, Store.all);
+            if (Store.all != null) People.build(a, Store.all);
             next(a);
         } else {
             queue.clear();

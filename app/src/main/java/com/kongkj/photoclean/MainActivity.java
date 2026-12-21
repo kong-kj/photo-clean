@@ -35,7 +35,9 @@ public class MainActivity extends Activity {
     LinearLayout results, albumsCol;
     ListView photosList;
     FrameLayout photosTab;
-    LinearLayout suggest, quick;
+    LinearLayout suggest, quick, gBar;
+    TextView gDel;
+    final java.util.Set<Long> gSel = new java.util.HashSet<>();
     long lastSuggest;
     ScrollView albumsView, cleanView;
     final TextView[] tabs = new TextView[3];
@@ -189,6 +191,31 @@ public class MainActivity extends Activity {
             nav.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             tabs[i] = t;
         }
+        gBar = new LinearLayout(this);
+        gBar.setBackgroundColor(0xFF15171D);
+        gBar.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
+        gBar.setVisibility(View.GONE);
+        TextView gAll = ui.pill("전체", false), gNone = ui.pill("해제", false), gSend = ui.pill("📤", false);
+        gDel = ui.pill("🗑", true);
+        for (TextView b : new TextView[]{gAll, gNone, gSend, gDel}) { b.setTextSize(14); b.setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(10)); }
+        float[] w = {1f, 1f, 0.8f, 2f};
+        TextView[] bs = {gAll, gNone, gSend, gDel};
+        for (int k = 0; k < 4; k++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, w[k]);
+            lp.setMargins(0, 0, k < 3 ? ui.dp(6) : 0, 0);
+            gBar.addView(bs[k], lp);
+        }
+        gAll.setOnClickListener(v -> { for (Photo p : gallery) gSel.add(p.id); updateGSel(); });
+        gNone.setOnClickListener(v -> { gSel.clear(); updateGSel(); });
+        gSend.setOnClickListener(v -> Share.send(this, chosenG(), ""));
+        gDel.setOnClickListener(v -> Trash.request(this, chosenG(), () -> {
+            List<Photo> l = new ArrayList<>();
+            for (Photo p : gallery) if (!Trash.wasDeleted(p.id)) l.add(p);
+            gSel.clear();
+            setGallery(l);
+            updateGSel();
+        }));
+        root.addView(gBar);
         root.addView(nav);
 
         ui.setContent(root);
@@ -210,6 +237,7 @@ public class MainActivity extends Activity {
     void selectTab(int k) {
         tab = k;
         photosTab.setVisibility(k == 0 ? View.VISIBLE : View.GONE);
+        if (gBar != null) gBar.setVisibility(k == 0 && !gSel.isEmpty() ? View.VISIBLE : View.GONE);
         if (k == 0) rowAdapter.notifyDataSetChanged();
         albumsView.setVisibility(k == 1 ? View.VISIBLE : View.GONE);
         cleanView.setVisibility(k == 2 ? View.VISIBLE : View.GONE);
@@ -279,6 +307,18 @@ public class MainActivity extends Activity {
                 t.setTextSize(15);
                 t.setTypeface(Typeface.DEFAULT_BOLD);
                 t.setPadding(ui.dp(14), ui.dp(18), ui.dp(14), ui.dp(8));
+                if (!gSel.isEmpty()) { // 고르는 중에는 날짜를 누르면 그날 사진 전부 고르기/빼기
+                    List<Photo> day = dayPhotos(i);
+                    boolean all = !day.isEmpty();
+                    for (Photo p : day) if (!gSel.contains(p.id)) { all = false; break; }
+                    t.setText(r + (all ? "   ✓ 모두 고름" : "   ○ 이 날 모두 고르기"));
+                    t.setOnClickListener(v -> {
+                        boolean on = true;
+                        for (Photo p : day) if (!gSel.contains(p.id)) { on = false; break; }
+                        for (Photo p : day) { if (on) gSel.remove(p.id); else gSel.add(p.id); }
+                        updateGSel();
+                    });
+                } else t.setOnClickListener(null);
                 return t;
             }
             Object[] o = (Object[]) r;
@@ -305,10 +345,18 @@ public class MainActivity extends Activity {
                     tv.setVisibility(View.VISIBLE);
                     tv.show(p);
                     final int at = start + k;
-                    tv.setOnClickListener(v -> ViewerActivity.open(MainActivity.this, gallery, at));
+                    tv.showCheck = !gSel.isEmpty();
+                    tv.selected = gSel.contains(p.id);
+                    tv.invalidate();
+                    tv.setOnClickListener(v -> {
+                        if (gSel.isEmpty()) ViewerActivity.open(MainActivity.this, gallery, at);
+                        else { if (!gSel.remove(p.id)) gSel.add(p.id); updateGSel(); }
+                    });
+                    tv.setOnLongClickListener(v -> { if (!gSel.remove(p.id)) gSel.add(p.id); updateGSel(); return true; });
                 } else {
                     tv.setVisibility(View.INVISIBLE);
                     tv.setOnClickListener(null);
+                    tv.setOnLongClickListener(null);
                 }
             }
             return line;
@@ -580,6 +628,40 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         String k = i.getStringExtra("go");
         if (k != null) go(k);
+    }
+
+    // ---- 갤러리에서 골라서 지우기·보내기 (사진을 길게 누르면 시작) ----
+    List<Photo> chosenG() {
+        List<Photo> l = new ArrayList<>();
+        for (Photo p : gallery) if (gSel.contains(p.id)) l.add(p);
+        return l;
+    }
+
+    void updateGSel() {
+        gBar.setVisibility(gSel.isEmpty() || tab != 0 ? View.GONE : View.VISIBLE);
+        long b = 0;
+        for (Photo p : gallery) if (gSel.contains(p.id)) b += p.size;
+        gDel.setText("🗑 " + gSel.size() + "장 · " + Store.size(b));
+        rowAdapter.notifyDataSetChanged();
+    }
+
+    /** 날짜 제목 줄 아래, 다음 제목 전까지의 사진 */
+    @SuppressWarnings("unchecked")
+    List<Photo> dayPhotos(int headerPos) {
+        List<Photo> l = new ArrayList<>();
+        for (int k = headerPos + 1; k < rows.size() && !(rows.get(k) instanceof String); k++)
+            l.addAll((List<Photo>) ((Object[]) rows.get(k))[0]);
+        return l;
+    }
+
+    @Override public void onBackPressed() {
+        if (!gSel.isEmpty()) { gSel.clear(); updateGSel(); return; }
+        super.onBackPressed();
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        Trash.onResult(this, req, res);
     }
 
     void openReview(String kind) { startActivity(new Intent(this, ReviewActivity.class).putExtra("kind", kind)); }
