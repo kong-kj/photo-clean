@@ -141,7 +141,7 @@ public class Ml {
                 p.text = s.length() > TEXT_MAX ? s.substring(0, TEXT_MAX) : s;
             } else p.textArea = 0;
             p.ml = true;
-            android.util.Log.i("photoclean", p.name + " faces=" + p.faceCount + " kept=" + p.embs.length + " text=" + p.textChars);
+            android.util.Log.i("photoclean", p.name + " faces=" + p.faceCount + " kept=" + p.embs.length + " text=" + p.textChars + " labels=" + p.labels);
         } catch (Throwable e) {
             android.util.Log.e("photoclean", "analyze " + p.name, e);
         } finally {

@@ -47,6 +47,15 @@ sch = Image.new('RGB', (1000, 1300), (255, 250, 245)); cd = ImageDraw.Draw(sch)
 for i, l in enumerate(["Wedding Invitation", "2027.05.15", "PM 1:30", "Seoul Hall 3F", "Please come", "Thank you"]):
     cd.text((80, 120 + i * 110), l, fill=(30, 30, 30), font=f)
 sch.save('imgs/sched.jpg', quality=92)
+# 판매용 물건 사진 (커피잔 공개 사진, 여러 각도처럼)
+cof = Image.fromarray(data.coffee())
+cof.save('imgs/item1.jpg', quality=92)
+cof.rotate(8, expand=True).save('imgs/item2.jpg', quality=92)
+cof.crop((50, 0, 550, 400)).resize((800, 640)).save('imgs/item3.jpg', quality=92)
+price = Image.new('RGB', (900, 600), (255, 255, 230)); pd = ImageDraw.Draw(price)
+for i, l in enumerate(["SALE 30%", "가격 12,900원", "1+1 행사"]):
+    pd.text((60, 80 + i * 140), l, fill=(200, 0, 0), font=f)
+price.save('imgs/price.jpg', quality=92)
 # 날짜·위치 넣기 (성장 기록·지도 시험용)
 import piexif, datetime
 def tag(fn, days_ago, lat, lon):
@@ -64,10 +73,10 @@ tag('face4.jpg', 1095, 35.1796, 129.0756)    # 3년 전, 부산
 tag('face3.jpg', 0, 37.5700, 126.9800)       # 오늘, 서울
 PY
 adb shell mkdir -p /sdcard/DCIM/Camera /sdcard/Pictures/Screenshots /sdcard/Pictures/KakaoTalk
-for f in a blur dark face1 face2 face3 face4 cam1 cam2 cam3 doc sens sched; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
+for f in a blur dark face1 face2 face3 face4 cam1 cam2 cam3 doc sens sched item1 item2 item3 price; do adb push imgs/$f.jpg /sdcard/DCIM/Camera/$f.jpg; done
 adb push imgs/a_copy.jpg /sdcard/Pictures/KakaoTalk/a_copy.jpg
 adb push imgs/shot.png /sdcard/Pictures/Screenshots/shot.png
-for f in DCIM/Camera/a.jpg DCIM/Camera/blur.jpg DCIM/Camera/dark.jpg DCIM/Camera/face1.jpg DCIM/Camera/face2.jpg DCIM/Camera/face3.jpg DCIM/Camera/face4.jpg DCIM/Camera/cam1.jpg DCIM/Camera/cam2.jpg DCIM/Camera/cam3.jpg DCIM/Camera/doc.jpg DCIM/Camera/sens.jpg DCIM/Camera/sched.jpg Pictures/KakaoTalk/a_copy.jpg Pictures/Screenshots/shot.png; do
+for f in DCIM/Camera/a.jpg DCIM/Camera/blur.jpg DCIM/Camera/dark.jpg DCIM/Camera/face1.jpg DCIM/Camera/face2.jpg DCIM/Camera/face3.jpg DCIM/Camera/face4.jpg DCIM/Camera/cam1.jpg DCIM/Camera/cam2.jpg DCIM/Camera/cam3.jpg DCIM/Camera/doc.jpg DCIM/Camera/sens.jpg DCIM/Camera/sched.jpg DCIM/Camera/item1.jpg DCIM/Camera/item2.jpg DCIM/Camera/item3.jpg DCIM/Camera/price.jpg Pictures/KakaoTalk/a_copy.jpg Pictures/Screenshots/shot.png; do
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/$f >/dev/null
 done
 adb shell content call --uri content://media --method scan_volume --arg external_primary || true
@@ -98,9 +107,9 @@ show() {
   echo "=== $1"; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | grep -v 'text=""'
 }
 show "첫 화면"
-adb exec-out screencap -p > out/1-main.png
-adb shell input tap 160 625; sleep 3; adb shell input tap 53 625; sleep 3
-adb shell input tap 40 110; sleep 4; adb exec-out screencap -p > out/2-shortcut.png; show "바로가기 누른 뒤"
-adb shell input keyevent KEYCODE_BACK; sleep 3; adb exec-out screencap -p > out/3-main-after.png
+adb shell input tap 267 625; sleep 4
+adb shell input swipe 160 560 160 150 600; sleep 2
+tap "임시 사진"; sleep 4; adb exec-out screencap -p > out/1-temp.png; show "임시 사진"
+adb logcat -d | grep -iE "photoclean.*(labels|faces=)" | head -20
 adb logcat -d | grep -E "FATAL EXCEPTION" -A 30 && exit 1
 exit 0
