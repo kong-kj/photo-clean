@@ -26,7 +26,7 @@ public class ViewerActivity extends Activity {
     Ui ui;
     List<Photo> photos;
     int pos;
-    ImageView img;
+    ZoomImageView img;
     TextView counter, info, pickBtn;
     LinearLayout actions;
     volatile int loading = -1;
@@ -90,8 +90,7 @@ public class ViewerActivity extends Activity {
         top.addView(share);
         root.addView(top);
 
-        img = new ImageView(this);
-        img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        img = new ZoomImageView(this);
         root.addView(img, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
@@ -102,24 +101,11 @@ public class ViewerActivity extends Activity {
         info = ui.body(root, "");
         info.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), 0);
 
-        GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent e) { return true; }
-            @Override public boolean onFling(MotionEvent a, MotionEvent e, float vx, float vy) {
-                if (a == null) return false;
-                float dx = e.getX() - a.getX(), dy = e.getY() - a.getY();
-                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > ui.dp(60)) {
-                    go(dx < 0 ? 1 : -1);
-                    return true;
-                }
-                if (dy > ui.dp(120) && Math.abs(dy) > Math.abs(dx)) { finish(); return true; } // 아래로 쓸면 닫기
-                return false;
-            }
-            @Override public boolean onSingleTapUp(MotionEvent e) {
-                go(e.getX() > img.getWidth() / 2f ? 1 : -1); // 오른쪽 누르면 다음, 왼쪽은 이전
-                return true;
-            }
-        });
-        img.setOnTouchListener((v, e) -> gd.onTouchEvent(e));
+        img.listener = new ZoomImageView.Listener() {
+            @Override public void onSwipe(int dir) { go(dir); }
+            @Override public void onTap(float x) { go(x > img.getWidth() / 2f ? 1 : -1); } // 오른쪽 누르면 다음, 왼쪽은 이전
+            @Override public void onClose() { finish(); }
+        };
         ui.setContent(root);
         show();
     }
@@ -182,6 +168,7 @@ public class ViewerActivity extends Activity {
         info.setText(s);
         // 먼저 썸네일, 그다음 큰 그림
         Bitmap th = ThumbView.CACHE.get(ph.id);
+        img.reset();
         img.setImageBitmap(th);
         final int mine = pos;
         loading = mine;

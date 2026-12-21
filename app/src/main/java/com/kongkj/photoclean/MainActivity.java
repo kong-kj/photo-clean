@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     /** 사진 탭: 날짜 제목 줄 또는 사진 4장 줄 */
     final List<Object> rows = new ArrayList<>();
     List<Photo> gallery = new ArrayList<>();
-    static final int COLS = 4;
+    int COLS = 4; // 두 손가락으로 오므리면 늘고 벌리면 줄어듦 (2~6)
     BaseAdapter rowAdapter;
 
     @Override protected void onCreate(Bundle b) {
@@ -97,6 +97,29 @@ public class MainActivity extends Activity {
         photosList.addHeaderView(headBox, null, false);
         buildQuick();
         photosList.setAdapter(rowAdapter);
+        COLS = getSharedPreferences("set", MODE_PRIVATE).getInt("cols", 4);
+        android.view.ScaleGestureDetector pinch = new android.view.ScaleGestureDetector(this,
+                new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    float acc = 1;
+                    @Override public boolean onScaleBegin(android.view.ScaleGestureDetector g) { acc = 1; return true; }
+                    @Override public boolean onScale(android.view.ScaleGestureDetector g) {
+                        acc *= g.getScaleFactor();
+                        int n = COLS;
+                        if (acc > 1.25f && COLS > 2) n = COLS - 1;      // 벌리면 크게
+                        else if (acc < 0.8f && COLS < 6) n = COLS + 1;  // 오므리면 작게
+                        if (n != COLS) {
+                            COLS = n;
+                            acc = 1;
+                            getSharedPreferences("set", MODE_PRIVATE).edit().putInt("cols", n).apply();
+                            setGallery(gallery);
+                        }
+                        return true;
+                    }
+                });
+        photosList.setOnTouchListener((v, e) -> {
+            pinch.onTouchEvent(e);
+            return pinch.isInProgress() || e.getPointerCount() > 1;
+        });
         photosTab = new FrameLayout(this); // 목록과 '빈 화면'을 한 통에 넣고 통째로 숨김 (목록이 다른 탭 뒤로 비치는 문제)
         content.addView(photosTab);
         photosTab.addView(photosList);
@@ -262,7 +285,7 @@ public class MainActivity extends Activity {
             @SuppressWarnings("unchecked") List<Photo> ps = (List<Photo>) o[0];
             int start = (Integer) o[1];
             LinearLayout line;
-            if (cv instanceof LinearLayout) line = (LinearLayout) cv;
+            if (cv instanceof LinearLayout && ((LinearLayout) cv).getChildCount() == COLS) line = (LinearLayout) cv;
             else {
                 line = new LinearLayout(MainActivity.this);
                 line.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
