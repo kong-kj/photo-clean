@@ -197,11 +197,11 @@ public class MainActivity extends Activity {
         gBar.setVisibility(View.GONE);
         TextView gAll = ui.pill("전체", false), gNone = ui.pill("해제", false), gSend = ui.pill("📤", false);
         gDel = ui.pill("🗑", true);
-        for (TextView b : new TextView[]{gAll, gNone, gSend, gDel}) { b.setTextSize(14); b.setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(10)); }
-        float[] w = {1f, 1f, 0.8f, 2f};
+        for (TextView bt : new TextView[]{gAll, gNone, gSend, gDel}) { bt.setTextSize(14); bt.setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(10)); }
+        float[] wt = {1f, 1f, 0.8f, 2f};
         TextView[] bs = {gAll, gNone, gSend, gDel};
         for (int k = 0; k < 4; k++) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, w[k]);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, wt[k]);
             lp.setMargins(0, 0, k < 3 ? ui.dp(6) : 0, 0);
             gBar.addView(bs[k], lp);
         }
