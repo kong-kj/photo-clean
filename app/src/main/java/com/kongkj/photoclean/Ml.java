@@ -42,6 +42,7 @@ public class Ml {
     static final int TEXT_MAX = 2000, OLD_TEXT_MAX = 400;
     static FaceDetector det;
     static TextRecognizer ocr;
+    static com.google.mlkit.vision.label.ImageLabeler labeler;
     static OrtEnvironment env;
     static OrtSession sess;
     static String inputName;
@@ -58,6 +59,8 @@ public class Ml {
                 .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL) // 눈 뜸·웃음
                 .build());
         ocr = TextRecognition.getClient(new KoreanTextRecognizerOptions.Builder().build());
+        labeler = com.google.mlkit.vision.label.ImageLabeling.getClient(
+                new com.google.mlkit.vision.label.defaults.ImageLabelerOptions.Builder().setConfidenceThreshold(0.6f).build());
         // 모델을 앱 저장소에 한 번 복사해 두고 파일에서 읽음 (메모리 절약)
         File mf = new File(c.getFilesDir(), "sface.onnx");
         long want;
@@ -103,6 +106,7 @@ public class Ml {
             List<Face> faces = Tasks.await(det.process(img));
             p.faceCount = faces.size();
             attrs(p, faces);
+            p.labels = p.faceCount == 0 ? label(img) : "";
             List<float[]> embs = new ArrayList<>(), boxes = new ArrayList<>();
             for (Face f : faces) {
                 Rect r = f.getBoundingBox();
@@ -193,6 +197,38 @@ public class Ml {
         }
         p.eyesOpen = minEye > 1 ? -2 : minEye;
         p.smile = n == 0 ? -2 : smileSum / n;
+    }
+
+    /** 사람이 없는 사진에 무엇이 보이는지 (최대 5개) */
+    static String label(InputImage img) {
+        try {
+            List<com.google.mlkit.vision.label.ImageLabel> ls = Tasks.await(labeler.process(img));
+            StringBuilder sb = new StringBuilder();
+            int n = 0;
+            for (com.google.mlkit.vision.label.ImageLabel l : ls) {
+                if (n++ >= 5) break;
+                if (sb.length() > 0) sb.append(',');
+                sb.append(l.getText());
+            }
+            return sb.toString();
+        } catch (Throwable e) {
+            return "";
+        }
+    }
+
+    public static boolean needsLabel(Photo p) { return p.ml && p.faceCount == 0 && p.labels == null; }
+
+    public static void relabel(ContentResolver cr, Photo p) {
+        Bitmap b = null;
+        try {
+            b = cr.loadThumbnail(p.uri(), new android.util.Size(512, 512), null);
+            if (b.getConfig() != Bitmap.Config.ARGB_8888) { Bitmap c = b.copy(Bitmap.Config.ARGB_8888, false); b.recycle(); b = c; }
+            p.labels = label(InputImage.fromBitmap(b, 0));
+        } catch (Throwable e) {
+            p.labels = "";
+        } finally {
+            if (b != null) b.recycle();
+        }
     }
 
     public static boolean needsFaceAttr(Photo p) { return p.ml && p.faceCount > 0 && p.eyesOpen == -1; }
@@ -308,7 +344,7 @@ public class Ml {
     }
 
     // ---- 결과 저장 (다음 검사 때 다시 안 함) ----
-    static final int VER = 4; // 2: SFace 모델, 3: 글자 면적, 4: 눈 뜸·웃음
+    static final int VER = 5; // 2: SFace 모델, 3: 글자 면적, 4: 눈 뜸·웃음, 5: 사진 분류
 
     static File file(Context c) { return new File(c.getFilesDir(), "ml.bin"); }
 
@@ -335,12 +371,14 @@ public class Ml {
                 int tc = in.readInt(), tl = in.readInt();
                 float ta = ver >= 3 ? in.readFloat() : -1;
                 float eo = ver >= 4 ? in.readFloat() : -1, sm = ver >= 4 ? in.readFloat() : -1;
+                String lb = ver >= 5 ? in.readUTF() : null;
+                if (lb != null && lb.equals("\u0000")) lb = null;
                 String text = in.readUTF();
                 Photo p = m.get(id);
                 if (p == null || p.modified != mod) continue;
                 p.ml = true; p.faceCount = fc; p.embs = embs; p.boxes = boxes;
                 p.textChars = tc; p.textLines = tl; p.text = text; p.textArea = ta;
-                p.eyesOpen = eo; p.smile = sm;
+                p.eyesOpen = eo; p.smile = sm; p.labels = lb;
             }
         } catch (Exception ignored) { }
     }
@@ -362,6 +400,7 @@ public class Ml {
                 out.writeInt(p.textChars); out.writeInt(p.textLines);
                 out.writeFloat(p.textArea);
                 out.writeFloat(p.eyesOpen); out.writeFloat(p.smile);
+                out.writeUTF(p.labels == null ? "\u0000" : p.labels);
                 out.writeUTF(p.text == null ? "" : p.text);
             }
         } catch (Exception e) {

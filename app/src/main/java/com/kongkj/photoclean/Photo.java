@@ -29,6 +29,8 @@ public class Photo {
     public float textArea = -1;   // 글자가 차지하는 면적 비율 (-1 = 아직 모름)
     // 베스트컷: 얼굴 중 가장 눈을 덜 뜬 정도(0~1), 웃음 평균(0~1). -1 = 아직 모름, -2 = 얼굴 없음
     public float eyesOpen = -1, smile = -1;
+    /** 사진에 보이는 것 (ML Kit 분류, 영어 이름 쉼표로). null = 아직 안 함 */
+    public String labels;
     // 동영상
     public boolean isVideo;
     public long duration; // ms

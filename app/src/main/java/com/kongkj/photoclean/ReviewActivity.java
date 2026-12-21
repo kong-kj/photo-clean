@@ -57,6 +57,19 @@ public class ReviewActivity extends Activity {
         sub = ui.body(head, "");
 
         if (Store.BLURRY.equals(kind) || Store.DARK.equals(kind)) addThreshold(head);
+        if (Store.MEMO.equals(kind)) {
+            TextView keepBtn = ui.secondary(head, "📌  고른 사진은 계속 보관 (임시 사진에서 빼기)");
+            keepBtn.setTextSize(14);
+            keepBtn.setOnClickListener(v -> {
+                if (sel.isEmpty()) { Toast.makeText(this, "보관할 사진을 먼저 골라 주세요", Toast.LENGTH_SHORT).show(); return; }
+                Store.keepTemp.addAll(sel);
+                Store.keepTempSave(this);
+                Toast.makeText(this, sel.size() + "장을 보관했어요. 다시 임시 사진으로 잡지 않아요", Toast.LENGTH_SHORT).show();
+                sel.clear();
+                Store.rebuild();
+                load(false);
+            });
+        }
 
         empty = ui.body(null, "정리할 사진이 없어요 👍");
         empty.setGravity(Gravity.CENTER);
@@ -107,7 +120,7 @@ public class ReviewActivity extends Activity {
             case Store.DARK: return "어두운 사진";
             case Store.SHOTS: return "스크린샷";
             case Store.SENSITIVE: return "개인정보가 보이는 사진";
-            case Store.MEMO: return "메모용 사진";
+            case Store.MEMO: return "임시 사진";
             case Store.VBIG: return "큰 동영상";
             case Store.VSHORT: return "짧은 동영상";
             case Store.VDUP: return "똑같은 동영상";
@@ -136,14 +149,18 @@ public class ReviewActivity extends Activity {
             // 남김 추천을 뺀 나머지를 미리 골라 둠
             for (List<Photo> g : groups) for (Photo p : g) if (!Store.keep.contains(p.id)) sel.add(p.id);
         }
-        if (preselect && Store.MEMO.equals(kind)) { // 일주일 지난 메모용 사진은 미리 골라 둠
-            long week = System.currentTimeMillis() - 7L * 86400_000L;
-            for (Photo p : list) if (p.date < week) sel.add(p.id);
+        if (preselect && Store.MEMO.equals(kind)) { // 일주일(판매용은 한 달) 지난 임시 사진은 미리 골라 둠
+            long now = System.currentTimeMillis();
+            for (Photo p : list) {
+                long age = "판매용".equals(Store.memoKind.get(p.id)) ? 30L : 7L;
+                if (p.date < now - age * 86400_000L) sel.add(p.id);
+            }
         }
         if (Store.SENSITIVE.equals(kind)) {
             sub.setText(list.size() + "장. 주민등록번호·카드번호·계좌번호·신분증이 보이는 사진이에요. 필요 없는 건 지우고, 보낼 때는 '안전하게 보내기'로 번호를 가려 보내세요.");
         } else if (Store.MEMO.equals(kind)) {
-            sub.setText(list.size() + "장. 주차 위치·택배 송장·와이파이처럼 잠깐 쓰려고 찍은 사진이에요. 일주일 지난 사진은 미리 골라 뒀어요.");
+            sub.setText(list.size() + "장. 중고 판매용 물건 사진, 가격표 같은 확인용 사진, 주차·택배 송장·와이파이처럼 잠깐 쓰려고 찍은 사진이에요. "
+                    + "일주일(판매용은 한 달) 지난 사진은 미리 골라 뒀어요. 계속 둘 사진은 골라서 '보관'을 누르세요.");
         } else if (Store.VBIG.equals(kind) || Store.VSHORT.equals(kind)) {
             sub.setText(list.size() + "개 · " + Store.size(Store.bytes(list)) + ". 누르면 재생, 오른쪽 위 동그라미를 누르면 고르기.");
         } else if (Store.VDUP.equals(kind)) {
@@ -231,7 +248,9 @@ public class ReviewActivity extends Activity {
     void bind(ThumbView t, Photo p) {
         t.selected = sel.contains(p.id);
         t.keep = isGroup() && Store.keep.contains(p.id);
-        t.note = p.isVideo ? "▶ " + Videos.time(p.duration) : (p.eyesClosed() ? "눈 감음" : null);
+        t.note = p.isVideo ? "▶ " + Videos.time(p.duration)
+                : Store.MEMO.equals(kind) ? "▶ " + Store.memoKind.get(p.id)
+                : (p.eyesClosed() ? "눈 감음" : null);
         t.show(p);
         t.invalidate();
         t.setOnClickListener(v -> {

@@ -78,7 +78,36 @@ public class Docs {
         if (low.contains("운송장") || low.contains("송장번호") || low.contains("택배") || low.contains("등기번호")) return "택배";
         if (low.contains("wifi") || low.contains("wi-fi") || low.contains("와이파이") || low.contains("ssid")
                 || ((low.contains("password") || low.contains("비밀번호") || low.contains("pw")) && p.textChars < 120)) return "와이파이";
+        boolean money = low.contains("원") || low.contains("₩") || low.contains("krw");
+        if (money && p.textChars < 200 && (low.contains("가격") || low.contains("할인") || low.contains("정가") || low.contains("판매가")
+                || low.contains("세일") || low.contains("sale") || low.contains("특가") || low.contains("%") || low.contains("최저가")
+                || low.contains("1+1") || low.contains("행사"))) return "가격 확인";
         return null;
+    }
+
+    static final String[] PRODUCT = {"bag", "shoe", "sneaker", "boot", "jacket", "coat", "jeans", "shirt", "dress", "clothing",
+            "furniture", "couch", "sofa", "chair", "table", "desk", "shelf", "toy", "doll", "computer", "laptop", "mobile phone",
+            "tablet", "television", "monitor", "camera", "watch", "glasses", "hat", "bicycle", "stroller", "appliance", "gadget",
+            "headphones", "speaker", "console", "perfume", "cosmetic", "lipstick", "jewel", "ring", "necklace", "wallet",
+            "backpack", "suitcase", "lamp", "vase", "box", "product", "bottle", "cup", "musical instrument", "guitar"};
+    static final String[] NOT_PRODUCT = {"sky", "mountain", "beach", "sea", "lake", "river", "building", "skyscraper", "plant",
+            "flower", "tree", "food", "dish", "cake", "dessert", "dog", "cat", "pet", "baby", "crowd", "sunset", "landscape"};
+
+    /** 사람 없이 물건만 찍힌 사진인지 (판매·확인용 후보) */
+    public static boolean productShot(Photo p) {
+        if (!p.ml || p.faceCount > 0 || p.labels == null || p.labels.isEmpty() || p.isDoc() || p.isScreenshot()) return false;
+        String l = p.labels.toLowerCase(Locale.ROOT);
+        for (String x : NOT_PRODUCT) if (l.contains(x)) return false;
+        for (String x : PRODUCT) if (l.contains(x)) return true;
+        return false;
+    }
+
+    static final String[] SALE_FOLDERS = {"daangn", "당근", "bunjang", "번개장터", "joonggonara", "중고나라", "중고"};
+
+    public static boolean saleFolder(Photo p) {
+        String path = (p.relPath + "/" + p.bucket).toLowerCase(Locale.ROOT);
+        for (String f : SALE_FOLDERS) if (path.contains(f)) return true;
+        return false;
     }
 
     // ---- 일정 ----

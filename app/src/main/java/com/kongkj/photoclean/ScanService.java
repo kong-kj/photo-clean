@@ -100,7 +100,7 @@ public class ScanService extends Service {
             // 2단계
             Ml.init(this);
             List<Photo> todo = new ArrayList<>();
-            for (Photo p : all) if (!p.ml || Ml.needsReocr(p) || Ml.needsFaceAttr(p)) todo.add(p);
+            for (Photo p : all) if (!p.ml || Ml.needsReocr(p) || Ml.needsFaceAttr(p) || Ml.needsLabel(p)) todo.add(p);
             final int t = all.size();
             final AtomicInteger d = new AtomicInteger(t - todo.size());
             progress("얼굴·문서 분석 중", d.get(), t);
@@ -112,6 +112,7 @@ public class ScanService extends Service {
                     else {
                         if (Ml.needsReocr(p)) Ml.reocr(getContentResolver(), p);
                         if (Ml.needsFaceAttr(p)) Ml.faceAttr(getContentResolver(), p);
+                        if (Ml.needsLabel(p)) Ml.relabel(getContentResolver(), p);
                     }
                     int n = d.incrementAndGet();
                     if (n % 300 == 0) { Ml.save(this, all); rebuildLater(all); }

@@ -516,7 +516,7 @@ public class MainActivity extends Activity {
         long week = System.currentTimeMillis() - 7L * 86400_000L;
         int oldMemo = 0;
         for (Photo p : Store.memo) if (p.date < week) oldMemo++;
-        if (oldMemo > 0) card("📝 지난 메모 사진 " + oldMemo + "장", "주차·송장·와이파이 정리", Store.memo.get(0), () -> openReview(Store.MEMO));
+        if (oldMemo > 0) card("📝 지난 임시 사진 " + oldMemo + "장", "판매용·가격표·주차·송장 정리", Store.memo.get(0), () -> openReview(Store.MEMO));
         long vb = Store.bytes(Store.vBig);
         if (vb > 0) card("🎬 큰 동영상 " + Store.size(vb), Store.vBig.size() + "개 정리하기", Store.vBig.get(0), () -> openReview(Store.VBIG));
         if (!Store.docs.isEmpty()) card("📄 문서 " + Store.docs.size() + "장", "글자로 찾기·영수증 내보내기", Store.docs.get(0),
@@ -829,7 +829,7 @@ public class MainActivity extends Activity {
         ui.divider(c);
         listRow(c, "메신저·다운로드 사진", "카톡·텔레그램 등에서 받은 사진", Store.messenger, Store.MESSENGER);
         ui.divider(c);
-        listRow(c, "메모용 사진", "주차 위치·택배 송장·와이파이 — 일주일 지나면 정리", Store.memo, Store.MEMO);
+        listRow(c, "임시 사진", "판매용 물건·가격표·주차·택배 송장·와이파이", Store.memo, Store.MEMO);
 
         LinearLayout vc = ui.card(results, "🎬 동영상");
         if (Store.videos.isEmpty()) {

@@ -30,6 +30,11 @@ public class Store {
     /** 다른 화면에 넘길 사진 목록 */
     public static List<Photo> temp = new ArrayList<>();
 
+    /** 임시 사진 종류 (사진 id → 주차·택배·와이파이·가격 확인·판매용) */
+    public static Map<Long, String> memoKind = new HashMap<>();
+    /** 사용자가 '보관'한 임시 사진은 다시 안 잡음 */
+    public static Set<Long> keepTemp = new HashSet<>();
+
     public static int blurTh = 40;   // 선명도가 이보다 낮으면 흐린 사진
     public static int darkTh = 28;   // 평균 밝기가 이보다 낮으면 어두운 사진
 
@@ -38,6 +43,14 @@ public class Store {
     public static void loadPrefs(Context c) {
         blurTh = prefs(c).getInt("blur", 40);
         darkTh = prefs(c).getInt("dark", 28);
+        keepTemp = new HashSet<>();
+        for (String x : prefs(c).getStringSet("keepTemp", new HashSet<>())) try { keepTemp.add(Long.parseLong(x)); } catch (Exception ignored) { }
+    }
+
+    public static void keepTempSave(Context c) {
+        Set<String> ss = new HashSet<>();
+        for (long id : keepTemp) ss.add(String.valueOf(id));
+        prefs(c).edit().putStringSet("keepTemp", ss).apply();
     }
 
     public static void savePrefs(Context c) {
@@ -68,13 +81,27 @@ public class Store {
         }
         docs = d;
         List<Photo> sen = new ArrayList<>(), mem = new ArrayList<>(), sch = new ArrayList<>();
+        Map<Long, String> kinds = new HashMap<>();
+        List<Photo> prod = new ArrayList<>();
         for (Photo p : all) {
+            if (Docs.saleFolder(p) && !keepTemp.contains(p.id)) { kinds.put(p.id, "판매용"); mem.add(p); continue; }
             if (!p.ml) continue;
             if (Docs.sensitive(p) != null) sen.add(p);
-            if (Docs.memo(p) != null) mem.add(p);
+            String mk = Docs.memo(p);
+            if (mk != null && !keepTemp.contains(p.id)) { kinds.put(p.id, mk); mem.add(p); }
+            else if (Docs.productShot(p) && !keepTemp.contains(p.id)) prod.add(p);
             if (Docs.schedule(p) != null) sch.add(p);
         }
-        sensitive = sen; memo = mem; schedules = sch;
+        // 물건만 찍은 사진이 15분 안에 2장 넘게 몰려 있으면 판매용(여러 각도로 찍은 것)
+        prod.sort((a, b) -> Long.compare(a.date, b.date));
+        for (int i = 0; i < prod.size(); ) {
+            int j = i + 1;
+            while (j < prod.size() && prod.get(j).date - prod.get(j - 1).date <= 15 * 60_000L) j++;
+            if (j - i >= 2) for (int k = i; k < j; k++) { kinds.put(prod.get(k).id, "판매용"); mem.add(prod.get(k)); }
+            i = j;
+        }
+        mem.sort((a, b) -> Long.compare(b.date, a.date));
+        sensitive = sen; memo = mem; schedules = sch; memoKind = kinds;
         videoGroups();
         groups();
     }
