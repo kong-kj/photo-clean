@@ -83,6 +83,26 @@ public class ViewerActivity extends Activity {
             pl.setMargins(0, 0, ui.dp(8), 0);
             top.addView(pickBtn, pl);
         }
+        TextView del = ui.pill("🗑", false);
+        del.setTextSize(14);
+        del.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
+        del.setOnClickListener(v -> {
+            Photo cur = photos.get(pos);
+            List<Photo> one = new ArrayList<>();
+            one.add(cur);
+            Trash.request(this, one, () -> {
+                if (!Trash.wasDeleted(cur.id)) return;
+                photos = new ArrayList<>(photos);
+                photos.remove(cur);
+                if (pick != null) pick.remove(cur.id);
+                if (photos.isEmpty()) { finish(); return; }
+                if (pos >= photos.size()) pos = photos.size() - 1;
+                show();
+            });
+        });
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dl.setMargins(0, 0, ui.dp(8), 0);
+        top.addView(del, dl);
         TextView share = ui.pill("공유", false);
         share.setTextSize(14);
         share.setPadding(ui.dp(18), ui.dp(8), ui.dp(18), ui.dp(8));
@@ -115,6 +135,11 @@ public class ViewerActivity extends Activity {
         if (n < 0 || n >= photos.size()) return;
         pos = n;
         show();
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        Trash.onResult(this, req, res);
     }
 
     void showPick() {
