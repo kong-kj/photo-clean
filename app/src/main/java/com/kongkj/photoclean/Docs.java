@@ -78,7 +78,8 @@ public class Docs {
         if (low.contains("운송장") || low.contains("송장번호") || low.contains("택배") || low.contains("등기번호")) return "택배";
         if (low.contains("wifi") || low.contains("wi-fi") || low.contains("와이파이") || low.contains("ssid")
                 || ((low.contains("password") || low.contains("비밀번호") || low.contains("pw")) && p.textChars < 120)) return "와이파이";
-        boolean money = low.contains("원") || low.contains("₩") || low.contains("krw");
+        boolean money = low.contains("원") || low.contains("₩") || low.contains("krw")
+                || Pattern.compile("(?<!\\d)\\d{1,3},\\d{3}(?!\\d)").matcher(p.text).find(); // 12,900 같은 가격
         if (money && p.textChars < 200 && (low.contains("가격") || low.contains("할인") || low.contains("정가") || low.contains("판매가")
                 || low.contains("세일") || low.contains("sale") || low.contains("특가") || low.contains("%") || low.contains("최저가")
                 || low.contains("1+1") || low.contains("행사"))) return "가격 확인";
